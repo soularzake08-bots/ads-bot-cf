@@ -86,7 +86,7 @@ function render(d){S=d;
  $('pts').textContent=d.points.toLocaleString('en')+' pts';
  $('ads').textContent=d.ads_today+' / '+d.cap;$('tot').textContent=d.total_ads;
  $('bar').style.width=Math.min(100,d.ads_today/d.cap*100)+'%';
- $('rate').innerHTML='كل إعلان = '+d.ppa+' نقطة · Each ad = '+d.ppa+' pts<br>'+d.ppu.toLocaleString('en')+' pts = 1 USDT';
+ $('rate').innerHTML='<div>كل إعلان = '+d.ppa+' نقاط · '+d.ppu.toLocaleString('en')+' نقطة = 1 USDT</div><div dir="ltr" style="text-align:start">Each ad = '+d.ppa+' pts · '+d.ppu.toLocaleString('en')+' pts = 1 USDT</div>';
  $('chip').textContent='ID '+d.uid;
  $('refs').textContent=d.refs;$('refpct').textContent='+'+d.ref_percent+'% من أرباحهم · of their earnings';
  $('link').textContent=d.ref_link;$('minw').textContent='الحد الأدنى · Min '+d.minw+' USDT';
