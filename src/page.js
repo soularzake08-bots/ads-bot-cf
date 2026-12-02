@@ -99,7 +99,7 @@ async function watch(){const b=$('w');b.disabled=true;
   const t=await api('start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
   try{await (__AD_SHOW_JS__)}catch(e){toast('لا يوجد إعلان الآن، عاود من بعد · No ad available now','err');b.disabled=false;return}
   const d=await api('reward',{t:t.token});
-  if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{render(d);toast('+'+d.added+' نقطة · points','ok')}
+  if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+d.added+' نقطة · points','ok');await load()}
  }catch(e){toast('خطأ · Error','err')}
  setTimeout(()=>b.disabled=false,4000)}
 async function withdraw(){const b=$('wb');b.disabled=true;
