@@ -1,32 +1,113 @@
-export const PAGE = `<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+export const PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earn Ads</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 __AD_SCRIPT_TAG__
 <style>
-body{font-family:system-ui;background:#0f1722;color:#fff;text-align:center;padding:24px}
-button{background:#2ea6ff;border:0;color:#fff;font-size:20px;padding:16px 28px;border-radius:14px}
-button:disabled{opacity:.5}.big{font-size:42px;margin:16px 0}
+:root{--bg:#0a0e16;--card:#131a26;--card2:#18212f;--line:#243044;--gold:#f5c451;--gold2:#e0a526;--txt:#f2f5fa;--mut:#8b97ab;--ok:#3ddc97;--bad:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
+body{min-height:100vh;padding:16px 16px 96px;background:radial-gradient(900px 380px at 50% -120px,#2a2108 0,transparent 70%),var(--bg)}
+small{color:var(--mut);display:block;font-size:11.5px;font-weight:400;margin-top:2px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:grid;place-items:center;color:#1a1304;font-weight:900;font-size:18px}
+.chip{font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:99px}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:20px;background:linear-gradient(145deg,#1d2638,#141b29);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
+.hero:before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;background:radial-gradient(circle,#f5c45133,transparent 70%)}
+.lbl{color:var(--mut);font-size:13px}
+.usd{font-size:40px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px;color:var(--gold);direction:ltr;text-align:start}
+.pts{color:var(--mut);font-size:13px;direction:ltr;text-align:start}
+.row{display:flex;gap:10px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;flex:1}
+.card b{font-size:20px;display:block;direction:ltr;text-align:start}
+.bar{height:10px;border-radius:99px;background:#0c121c;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width .5s}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:#1a1304;background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 8px 22px #e0a52633;margin-top:14px}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.45;box-shadow:none}
+.btn.sec{background:var(--card2);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.tabs{position:fixed;inset:auto 0 0 0;display:flex;background:#0d1320ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.tab{flex:1;text-align:center;color:var(--mut);font-size:12px;padding:6px;border-radius:12px;border:0;background:none}
+.tab span{display:block;font-size:20px}.tab.on{color:var(--gold);background:#f5c4511a}
+.pg{display:none}.pg.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+h3{margin:18px 4px 8px;font-size:15px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;font-size:14px}
+.st{font-size:12px;padding:4px 9px;border-radius:99px;font-weight:600}
+.pending{background:#f5c4511f;color:var(--gold)}.paid{background:#3ddc971f;color:var(--ok)}.rejected{background:#ff6b6b1f;color:var(--bad)}
+input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px;font-size:15px;margin-top:8px;direction:ltr;text-align:start}
+.copy{display:flex;gap:8px;align-items:center;background:#0c121c;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:12.5px;word-break:break-all;direction:ltr}
+.toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#1f2a3d;border:1px solid var(--line);padding:12px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90%;text-align:center;font-size:14px;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}.toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--bad)}
+.sk{background:linear-gradient(90deg,#161e2c,#1f2a3d,#161e2c);background-size:200% 100%;animation:s 1.2s infinite;border-radius:10px;color:transparent!important}
+@keyframes s{to{background-position:-200% 0}}
+.err{text-align:center;padding:40px 10px;color:var(--mut)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.7;margin:10px 4px}
 </style></head><body>
-<div>رصيدك / Balance</div><div class="big" id="pts">...</div>
-<div id="usd"></div><br>
-<button id="b" onclick="watch()">▶️ شاهد إعلان / Watch ad</button>
-<p id="msg"></p>
+<div class="top"><div class="brand"><div class="logo">$</div><div>Earn Ads<small>اربح من الإعلانات</small></div></div><div class="chip" id="chip">…</div></div>
+<div id="err" class="err" style="display:none"><div style="font-size:38px">⚠️</div><p>تعذر الاتصال بالخادم<small>Could not reach the server</small></p><button class="btn sec" onclick="load()">إعادة المحاولة / Retry</button></div>
+
+<div id="home" class="pg on">
+ <div class="hero"><div class="lbl">رصيدك · Balance</div><div class="usd sk" id="usd">0.000 USDT</div><div class="pts sk" id="pts">0 pts</div></div>
+ <div class="row"><div class="card"><div class="lbl">إعلانات اليوم<small>Ads today</small></div><b id="ads">–</b><div class="bar"><i id="bar"></i></div></div>
+ <div class="card"><div class="lbl">مجموع المشاهدات<small>Total ads</small></div><b id="tot">–</b></div></div>
+ <button class="btn" id="w" onclick="watch()">▶️ شاهد إعلان واربح<small style="color:#4a3a10">Watch an ad and earn</small></button>
+ <p class="note" id="rate"></p>
+</div>
+
+<div id="inv" class="pg">
+ <div class="hero"><div class="lbl">ادع أصدقاءك<small>Invite friends</small></div><div class="usd" id="refs" style="font-size:34px">0</div><div class="pts" id="refpct"></div></div>
+ <div class="copy" id="link">…</div>
+ <button class="btn" onclick="share()">📤 شارك الرابط / Share</button>
+ <button class="btn sec" onclick="copyLink()">📋 نسخ / Copy</button>
+</div>
+
+<div id="wd" class="pg">
+ <div class="hero"><div class="lbl">متاح للسحب<small>Available</small></div><div class="usd" id="usd2">0.000 USDT</div><div class="pts" id="minw"></div></div>
+ <h3>سحب USDT (Binance) <small style="display:inline">· Withdraw</small></h3>
+ <select id="net"><option value="TRC20">USDT · TRC20 (Tron)</option><option value="BEP20">USDT · BEP20 (BSC)</option></select>
+ <input id="addr" placeholder="Wallet address / عنوان المحفظة" autocomplete="off">
+ <button class="btn" id="wb" onclick="withdraw()">طلب سحب<small style="color:#4a3a10">Request withdrawal</small></button>
+ <p class="note">انسخ عنوان USDT من Binance وتأكد من الشبكة. الدفع يدويا بعد المراجعة.<br>Copy the USDT deposit address from Binance and match the network. Paid manually after review.</p>
+ <h3>السجل · History</h3><div id="hist"></div>
+</div>
+
+<div class="tabs"><button class="tab on" data-p="home"><span>🏠</span>الرئيسية · Home</button><button class="tab" data-p="inv"><span>👥</span>دعوة · Invite</button><button class="tab" data-p="wd"><span>💸</span>سحب · Withdraw</button></div>
+<div class="toast" id="toast"></div>
 <script>
-const tg=Telegram.WebApp;tg.ready();tg.expand();
+const tg=Telegram.WebApp;tg.ready();tg.expand();try{tg.setHeaderColor('#0a0e16');tg.setBackgroundColor('#0a0e16')}catch(e){}
 const H={'Content-Type':'application/json','X-Init':tg.initData};
-function show(d){document.getElementById('pts').textContent=d.points;
-document.getElementById('usd').textContent='≈ '+d.usd+' USDT';}
-fetch('/api/me',{headers:H}).then(r=>r.json()).then(show);
-async function watch(){
- const b=document.getElementById('b'),m=document.getElementById('msg');
- b.disabled=true;m.textContent='';
- try{
-  const t=await fetch('/api/start',{method:'POST',headers:H}).then(r=>r.json());
-  if(t.error){m.textContent=t.error;b.disabled=false;return;}
-  await (__AD_SHOW_JS__);
-  const d=await fetch('/api/reward',{method:'POST',headers:H,body:JSON.stringify({t:t.token})}).then(r=>r.json());
-  if(d.error){m.textContent=d.error}else{show(d);m.textContent='+'+d.added}
- }catch(e){m.textContent='لا يوجد إعلان الآن، عاود من بعد / No ad available, try later'}
- setTimeout(()=>b.disabled=false,5000);
+const $=i=>document.getElementById(i);let S=null;
+function toast(t,k){const e=$('toast');e.textContent=t;e.className='toast on '+(k||'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast',2800);try{tg.HapticFeedback.notificationOccurred(k==='err'?'error':'success')}catch(x){}}
+async function api(p,body){const r=await fetch('/api/'+p,{method:body?'POST':'GET',headers:H,body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({error:'server'}));if(!r.ok&&!d.error)d.error='server';return d}
+function render(d){S=d;
+ for(const i of ['usd','pts'])$(i).classList.remove('sk');
+ $('usd').textContent=d.usd.toFixed(3)+' USDT';$('usd2').textContent=d.usd.toFixed(3)+' USDT';
+ $('pts').textContent=d.points.toLocaleString('en')+' pts';
+ $('ads').textContent=d.ads_today+' / '+d.cap;$('tot').textContent=d.total_ads;
+ $('bar').style.width=Math.min(100,d.ads_today/d.cap*100)+'%';
+ $('rate').innerHTML='كل إعلان = '+d.ppa+' نقطة · Each ad = '+d.ppa+' pts<br>'+d.ppu.toLocaleString('en')+' pts = 1 USDT';
+ $('chip').textContent='ID '+d.uid;
+ $('refs').textContent=d.refs;$('refpct').textContent='+'+d.ref_percent+'% من أرباحهم · of their earnings';
+ $('link').textContent=d.ref_link;$('minw').textContent='الحد الأدنى · Min '+d.minw+' USDT';
+ $('hist').innerHTML=d.history.length?d.history.map(h=>'<div class="item"><div>'+h.usd+' USDT<small>'+h.network+' · '+h.ts.slice(0,10)+'</small></div><span class="st '+h.status+'">'+({pending:'قيد المراجعة',paid:'تم الدفع ✅',rejected:'مرفوض'}[h.status]||h.status)+'</span></div>').join(''):'<p class="note">لا يوجد سحب بعد · No withdrawals yet</p>';
 }
+async function load(){$('err').style.display='none';
+ try{const d=await api('me');if(d.error)throw 0;render(d)}catch(e){$('err').style.display='block'}}
+async function watch(){const b=$('w');b.disabled=true;
+ try{
+  const t=await api('start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
+  try{await (__AD_SHOW_JS__)}catch(e){toast('لا يوجد إعلان الآن، عاود من بعد · No ad available now','err');b.disabled=false;return}
+  const d=await api('reward',{t:t.token});
+  if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{render(d);toast('+'+d.added+' نقطة · points','ok')}
+ }catch(e){toast('خطأ · Error','err')}
+ setTimeout(()=>b.disabled=false,4000)}
+async function withdraw(){const b=$('wb');b.disabled=true;
+ const d=await api('withdraw',{network:$('net').value,address:$('addr').value.trim()});
+ if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
+ await load();b.disabled=false}
+function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
+function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('اربح USDT بمشاهدة الإعلانات · Earn USDT watching ads'))}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.pg').forEach(x=>x.classList.remove('on'));t.classList.add('on');$(t.dataset.p).classList.add('on');try{tg.HapticFeedback.selectionChanged()}catch(e){}});
+load();
 </script></body></html>`;
