@@ -11,6 +11,7 @@
     "AD_COOLDOWN_SEC": "45",
     "REF_PERCENT": "10",
     "AD_SCRIPT_TAG": "<script src='//libtl.com/sdk.js' data-zone='12407006' data-sdk='show_12407006'></script>",
-    "AD_SHOW_JS": "show_12407006()"
+    "AD_SHOW_JS": "show_12407006()",
+    "SUPPORT_WA": "212769904059"
   }
 }
