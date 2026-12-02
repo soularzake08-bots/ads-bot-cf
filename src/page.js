@@ -53,6 +53,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="card"><div class="lbl">مجموع المشاهدات<small>Total ads</small></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()">▶️ شاهد إعلان واربح<small style="color:#4a3a10">Watch an ad and earn</small></button>
  <p class="note" id="rate"></p>
+ <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
 </div>
 
 <div id="inv" class="pg">
@@ -69,6 +70,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <input id="addr" placeholder="Wallet address / عنوان المحفظة" autocomplete="off">
  <button class="btn" id="wb" onclick="withdraw()">طلب سحب<small style="color:#4a3a10">Request withdrawal</small></button>
  <p class="note">انسخ عنوان USDT من Binance وتأكد من الشبكة. الدفع يدويا بعد المراجعة.<br>Copy the USDT deposit address from Binance and match the network. Paid manually after review.</p>
+ <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
  <h3>السجل · History</h3><div id="hist"></div>
 </div>
 
@@ -106,6 +108,7 @@ async function withdraw(){const b=$('wb');b.disabled=true;
  const d=await api('withdraw',{network:$('net').value,address:$('addr').value.trim()});
  if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
  await load();b.disabled=false}
+function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
 function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
 function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('اربح USDT بمشاهدة الإعلانات · Earn USDT watching ads'))}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.pg').forEach(x=>x.classList.remove('on'));t.classList.add('on');$(t.dataset.p).classList.add('on');try{tg.HapticFeedback.selectionChanged()}catch(e){}});
