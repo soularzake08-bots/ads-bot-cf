@@ -18,10 +18,12 @@ const cfg = (env) => ({
 // ---- Neon over HTTPS (no driver needed) ----
 let ready = false;
 async function sql(env, query, params = []) {
-  const u = new URL(env.DATABASE_URL);
-  const r = await fetch(`https://${u.host}/sql`, {
+  const cs = ((env.DATABASE_URL || "").match(/postgres(?:ql)?:\/\/[^\s'"]+/) || [""])[0];
+  const host = (cs.match(/@([^\/?:]+)/) || [])[1];
+  if (!host) throw new Error("db url bad format, len " + (env.DATABASE_URL || "").length);
+  const r = await fetch(`https://${host}/sql`, {
     method: "POST",
-    headers: { "Neon-Connection-String": env.DATABASE_URL, "Content-Type": "application/json" },
+    headers: { "Neon-Connection-String": cs, "Content-Type": "application/json" },
     body: JSON.stringify({ query, params }),
   });
   if (!r.ok) throw new Error("db " + r.status + " " + (await r.text()).slice(0, 200));
