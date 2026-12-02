@@ -114,7 +114,8 @@ async function apiRoute(env, route, init, body) {
 }
 const init_ = init;
 
-const kb = (origin) => ({ inline_keyboard: [[{ text: "▶️ شاهد الإعلانات واربح", web_app: { url: origin + "/app" } }]] });
+let SUP = "https://wa.me/212769904059";
+const kb = (origin) => ({ inline_keyboard: [[{ text: "▶️ شاهد الإعلانات واربح", web_app: { url: origin + "/app" } }], [{ text: "💬 دعم / Support", url: SUP }]] });
 
 async function onMessage(env, m, origin) {
   const c = cfg(env); const uid = m.from.id; const chat = m.chat.id; const txt = (m.text || "").trim();
@@ -129,6 +130,8 @@ async function onMessage(env, m, origin) {
     await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text:
       "مرحبا! شاهد إعلانات واجمع نقاط، وبدلها بـ USDT.\n" +
       `رابط الدعوة ديالك (10% من أرباح اللي تدعو):\nhttps://t.me/${me}?start=${uid}\n/balance الرصيد | /withdraw السحب` });
+  } else if (cmd === "/support") {
+    await tg(env, "sendMessage", { chat_id: chat, text: "💬 للدعم تواصل معنا على واتساب\nFor help, contact us on WhatsApp", reply_markup: { inline_keyboard: [[{ text: "💬 دعم / Support", url: SUP }]] } });
   } else if (cmd === "/balance") {
     const v = view(c, await getUser(env, uid));
     await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text: `النقاط: ${v.points} ≈ ${v.usd} USDT\nأقل سحب: ${c.MINW} USDT` });
@@ -170,10 +173,11 @@ async function onCallback(env, cb) {
 
 export default {
   async fetch(request, env, ctx) {
+    SUP = "https://wa.me/" + String(env.SUPPORT_WA || "212769904059").replace(/\D/g, "");
     const url = new URL(request.url); const route = url.pathname.replace(/^\/+|\/+$/g, "");
     try {
       if (route === "app")
-        return new Response(PAGE.replace("__AD_SCRIPT_TAG__", env.AD_SCRIPT_TAG || "").replace("__AD_SHOW_JS__", env.AD_SHOW_JS || "Promise.reject()"),
+        return new Response(PAGE.replace("__SUPPORT_URL__", () => SUP).replace("__AD_SCRIPT_TAG__", () => env.AD_SCRIPT_TAG || "").replace("__AD_SHOW_JS__", env.AD_SHOW_JS || "Promise.reject()"),
           { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       if (route === "setup") {
         const r = await tg(env, "setWebhook", { url: url.origin + "/wh", secret_token: await whSecret(env), drop_pending_updates: true });
@@ -190,7 +194,8 @@ export default {
           out["cmds" + (lang || "")] = (await tg(env, "setMyCommands", { commands: [
             { command: "start", description: lang === "ar" ? "ابدأ" : "Start" },
             { command: "balance", description: lang === "ar" ? "رصيدي" : "My balance" },
-            { command: "withdraw", description: lang === "ar" ? "سحب USDT" : "Withdraw USDT" }], ...l })).ok;
+            { command: "withdraw", description: lang === "ar" ? "سحب USDT" : "Withdraw USDT" },
+            { command: "support", description: lang === "ar" ? "دعم" : "Support" }], ...l })).ok;
         }
         try {
           const bin = Uint8Array.from(atob(LOGO), (ch) => ch.charCodeAt(0));
