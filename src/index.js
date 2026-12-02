@@ -1,4 +1,5 @@
 import { PAGE } from "./page.js";
+import { LOGO } from "./logo.js";
 
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -63,6 +64,8 @@ async function checkInit(env, init) {
   return JSON.parse(p.get("user")).id;
 }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+let _bn;
+async function botName(env) { if (!_bn) _bn = (await tg(env, "getMe", {})).result.username; return _bn; }
 const view = (c, u) => ({ points: u.points, usd: Math.round((u.points / c.PPU) * 1000) / 1000 });
 
 async function apiRoute(env, route, init, body) {
@@ -71,7 +74,26 @@ async function apiRoute(env, route, init, body) {
   if (!uid) return json({ error: "auth" }, 401);
   await init_(env);
   const u = await getUser(env, uid);
-  if (route === "api/me") return json(view(c, u));
+  if (route === "api/me") {
+    const refs = Number((await sql(env, "select count(*) n from users where ref_by=$1", [uid]))[0].n);
+    const hist = (await sql(env, "select usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 8", [uid])).map((h) => ({ usd: Number(h.usd), network: h.network, status: h.status, ts: String(h.ts) }));
+    return json({ ...view(c, u), uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
+      refs, ref_percent: c.REF, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
+  }
+  if (route === "api/withdraw") {
+    const net = String(body.network || "").toUpperCase(); const addr = String(body.address || "").trim();
+    if (net === "TRC20" ? !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr) : net === "BEP20" ? !/^0x[0-9a-fA-F]{40}$/.test(addr) : true)
+      return json({ error: "عنوان غير صحيح · Invalid address" });
+    const usd = u.points / c.PPU;
+    if (usd < c.MINW) return json({ error: `الرصيد ناقص · Minimum ${c.MINW} USDT` });
+    if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status='pending'", [uid]))[0]) return json({ error: "عندك طلب قيد المعالجة · Pending request exists" });
+    const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
+    if (!ok) return json({ error: "حاول مرة أخرى · Try again" });
+    const w = (await sql(env, "insert into withdrawals(uid,usd,points,address,network) values($1,$2,$3,$4,$5) returning id", [uid, Math.round(usd * 1000) / 1000, u.points, addr, net]))[0].id;
+    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\n${net}\n${addr}`,
+      reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
+    return json({ ok: true });
+  }
   if (route === "api/start") {
     if (u.ads_today >= c.CAP) return json({ error: "وصلت الحد اليومي / Daily limit reached" });
     if (Date.now() / 1000 - u.last_ad < c.CD) return json({ error: "تمهل شوية / Wait a bit" });
@@ -156,7 +178,29 @@ export default {
       if (route === "setup") {
         const r = await tg(env, "setWebhook", { url: url.origin + "/wh", secret_token: await whSecret(env), drop_pending_updates: true });
         await tg(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "Watch ads", web_app: { url: url.origin + "/app" } } });
-        return json({ ok: r.ok, description: r.description || null });
+        const out = { webhook: r.ok };
+        const NAME = "Earn Ads | اربح USDT";
+        const SHORT = "شاهد إعلانات قصيرة واربح نقاط تتبدل بـ USDT. Watch ads, earn USDT.";
+        const DESC = "💰 اربح USDT بمشاهدة إعلانات قصيرة\n\n▶️ شاهد إعلان واجمع النقاط\n👥 ادع أصدقاءك واربح 10% من أرباحهم\n💸 اسحب أرباحك USDT على Binance\n\nWatch short ads, collect points, and cash out in USDT to Binance. Tap Start!";
+        for (const [lang, extra] of [[undefined, {}], ["ar", {}]]) {
+          const l = lang ? { language_code: lang } : {};
+          out["name" + (lang || "")] = (await tg(env, "setMyName", { name: NAME, ...l })).ok;
+          out["short" + (lang || "")] = (await tg(env, "setMyShortDescription", { short_description: SHORT, ...l })).ok;
+          out["desc" + (lang || "")] = (await tg(env, "setMyDescription", { description: DESC, ...l })).ok;
+          out["cmds" + (lang || "")] = (await tg(env, "setMyCommands", { commands: [
+            { command: "start", description: lang === "ar" ? "ابدأ" : "Start" },
+            { command: "balance", description: lang === "ar" ? "رصيدي" : "My balance" },
+            { command: "withdraw", description: lang === "ar" ? "سحب USDT" : "Withdraw USDT" }], ...l })).ok;
+        }
+        try {
+          const bin = Uint8Array.from(atob(LOGO), (ch) => ch.charCodeAt(0));
+          const fd = new FormData();
+          fd.append("photo", JSON.stringify({ type: "static", photo: "attach://logo" }));
+          fd.append("logo", new Blob([bin], { type: "image/jpeg" }), "logo.jpg");
+          const pr = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setMyProfilePhoto`, { method: "POST", body: fd })).json();
+          out.photo = pr.ok ? true : pr.description;
+        } catch (e) { out.photo = String(e); }
+        return json(out);
       }
       if (route === "wh" && request.method === "POST") {
         if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== (await whSecret(env))) return json({ error: "no" }, 403);
