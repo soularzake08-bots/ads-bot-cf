@@ -105,7 +105,7 @@ async function apiRoute(env, route, init, body) {
     const tk = (await sql(env, "delete from ad_tokens where uid=$1 returning *", [uid]))[0];
     if (!tk || tk.token !== body.t || Date.now() / 1000 - Number(tk.ts) < 8) return json({ error: "invalid" });
     if (u.ads_today >= c.CAP) return json({ error: "limit" });
-    await sql(env, "update users set points=points+$1, ads_today=ads_today+1, total_ads=total_ads+1, last_ad=$2 where id=$3", [c.PPA, Date.now() / 1000, uid]);
+    await sql(env, "update users set points=points+$1, ads_today=ads_today+1, total_ads=total_ads+1, last_ad=$2 where id=$3", [c.PPA, Number(tk.ts), uid]);
     if (u.ref_by) await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((c.PPA * c.REF) / 100), u.ref_by]);
     const d = view(c, await getUser(env, uid)); d.added = c.PPA;
     return json(d);
