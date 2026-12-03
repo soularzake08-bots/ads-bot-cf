@@ -188,7 +188,7 @@ export default {
     const url = new URL(request.url); const route = url.pathname.replace(/^\/+|\/+$/g, "");
     try {
       if (route === "app")
-        return new Response(PAGE.replace("__SUPPORT_URL__", () => SUP).replace("__AD_SCRIPT_TAG__", () => env.AD_SCRIPT_TAG || "").replace("__AD_SHOW_JS__", env.AD_SHOW_JS || "Promise.reject()"),
+        return new Response(PAGE.replace("__SUPPORT_URL__", () => SUP).replace("__AD_SCRIPT_TAG__", () => env.AD_SCRIPT_TAG || "").replace("__AD_SHOW_JS__", env.AD_SHOW_JS || "Promise.reject()").replace("__AD_INAPP_JS__", env.AD_INAPP_JS || "Promise.reject()"),
           { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       if (route === "postback") {
         const q = url.searchParams; const sec = String(env.POSTBACK_SECRET || "");
