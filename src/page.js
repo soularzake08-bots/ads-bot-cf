@@ -53,6 +53,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="card"><div class="lbl">مجموع المشاهدات<small>Total ads</small></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()">▶️ شاهد إعلان واربح<small style="color:#4a3a10">Watch an ad and earn</small></button>
  <p class="note" id="rate"></p>
+ <button class="btn sec" onclick="share()">📤 ادع صديق<small>Invite a friend</small></button>
  <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
 </div>
 
@@ -110,7 +111,8 @@ async function withdraw(){const b=$('wb');b.disabled=true;
  await load();b.disabled=false}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
 function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
-function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('اربح USDT بمشاهدة الإعلانات · Earn USDT watching ads'))}
+function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('شاهد إعلانات واجمع نقاط، وبدلها بـ USDT · Watch ads, collect points, swap them for USDT'))}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.pg').forEach(x=>x.classList.remove('on'));t.classList.add('on');$(t.dataset.p).classList.add('on');try{tg.HapticFeedback.selectionChanged()}catch(e){}});
 load();
+setTimeout(()=>{try{Promise.resolve(__AD_INAPP_JS__).catch(()=>{})}catch(e){}},5000);
 </script></body></html>`;
