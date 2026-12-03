@@ -146,6 +146,12 @@ async function onMessage(env, m, origin) {
     await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text: `النقاط: ${v.points} ≈ ${v.usd} USDT\nأقل سحب: ${c.MINW} USDT` });
   } else if (cmd === "/withdraw") {
     await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text: "للسحب: افتح التطبيق ← تبويب السحب، وأدخل Binance ID (رقم UID) ديالك.\nTo withdraw: open the app, Withdraw tab, and enter your Binance ID (UID number)." });
+  } else if (cmd === "/pending" && uid === c.ADMIN) {
+    const ws = await sql(env, "select id,uid,usd,address,network from withdrawals where status='pending' order by id limit 20");
+    if (!ws.length) return tg(env, "sendMessage", { chat_id: chat, text: "لا توجد طلبات سحب · No pending withdrawals" });
+    for (const w of ws)
+      await tg(env, "sendMessage", { chat_id: chat, text: `طلب سحب #${w.id}\nUser ${w.uid}\n${Number(w.usd).toFixed(3)} USDT\n${w.network === "BINANCE_ID" ? "Binance ID: " : w.network + " "}${w.address}`,
+        reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w.id}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w.id}` }]] } });
   } else if (cmd === "/user" && uid === c.ADMIN) {
     const id = Number(parts[1]);
     if (!id) return tg(env, "sendMessage", { chat_id: chat, text: "Usage: /user <telegram id>" });
