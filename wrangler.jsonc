@@ -13,6 +13,7 @@
     "REF_PERCENT": "10",
     "AD_SCRIPT_TAG": "<script src='//libtl.com/sdk.js' data-zone='12407006' data-sdk='show_12407006'></script>",
     "AD_SHOW_JS": "show_12407006({ymid:t.token})",
+    "AD_INAPP_JS": "show_12407006({type:'inApp',inAppSettings:{frequency:3,capping:0.5,interval:180,timeout:60,everyPage:false}})",
     "SUPPORT_WA": "212769904059"
   }
 }
