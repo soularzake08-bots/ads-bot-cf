@@ -103,7 +103,7 @@ async function watch(){const b=$('w');b.disabled=true;
   const d=await api('reward',{t:t.token});
   if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+d.added+' نقطة · points','ok');await load()}
  }catch(e){toast('خطأ · Error','err')}
- setTimeout(()=>b.disabled=false,4000)}
+ const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
 async function withdraw(){const b=$('wb');b.disabled=true;
  const d=await api('withdraw',{network:$('net').value,address:$('addr').value.trim()});
  if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
