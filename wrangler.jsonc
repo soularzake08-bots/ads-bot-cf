@@ -10,6 +10,7 @@
     "DAILY_AD_CAP": "40",
     "AD_COOLDOWN_SEC": "20",
     "POINT_SHARE_PCT": "50",
+    "SPECIAL_REFS": "7152255272:50",
     "REF_PERCENT": "10",
     "AD_SCRIPT_TAG": "<script src='//libtl.com/sdk.js' data-zone='12407006' data-sdk='show_12407006'></script>",
     "AD_SHOW_JS": "show_12407006({ymid:t.token})",
