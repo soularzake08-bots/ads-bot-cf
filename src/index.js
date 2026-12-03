@@ -12,7 +12,7 @@ async function whSecret(env) { return hex(await crypto.subtle.digest("SHA-256", 
 const num = (env, k, d) => Number(env[k] ?? d);
 const cfg = (env) => ({
   ADMIN: Number(env.ADMIN_ID), PPA: num(env, "POINTS_PER_AD", 10), PPU: num(env, "POINTS_PER_USD", 20000),
-  MINW: num(env, "MIN_WITHDRAW_USD", 2), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
+  MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
   REF: num(env, "REF_PERCENT", 10),
 });
 
@@ -37,6 +37,9 @@ async function init(env) {
   await sql(env, `create table if not exists withdrawals(id serial primary key, uid bigint, usd numeric, points bigint,
     address text, network text, status text default 'pending', ts timestamptz default now())`);
   await sql(env, `create table if not exists ad_tokens(uid bigint primary key, token text, ts double precision)`);
+  await sql(env, `create table if not exists ad_starts(token text primary key, uid bigint, ts double precision, pts bigint)`);
+  await sql(env, `create table if not exists ad_events(ymid text, ev text, primary key(ymid, ev))`);
+  await sql(env, `alter table users add column if not exists created timestamptz default now()`);
   ready = true;
 }
 async function getUser(env, uid) {
@@ -68,6 +71,13 @@ let _bn;
 async function botName(env) { if (!_bn) _bn = (await tg(env, "getMe", {})).result.username; return _bn; }
 const view = (c, u) => ({ points: u.points, usd: Math.round((u.points / c.PPU) * 1000) / 1000 });
 
+async function withdrawBlock(env, uid) {
+  if (!(await sql(env, "select 1 x from users where id=$1 and created < now() - interval '24 hours'", [uid]))[0])
+    return "الحساب لازم يكون عندو أكثر من 24 ساعة · Account must be older than 24h";
+  if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status<>'rejected' and ts > now() - interval '24 hours'", [uid]))[0])
+    return "طلب سحب واحد كل 24 ساعة · One withdrawal per 24h";
+  return null;
+}
 async function apiRoute(env, route, init, body) {
   const c = cfg(env);
   const uid = await checkInit(env, init);
@@ -86,6 +96,7 @@ async function apiRoute(env, route, init, body) {
       return json({ error: "عنوان غير صحيح · Invalid address" });
     const usd = u.points / c.PPU;
     if (usd < c.MINW) return json({ error: `الرصيد ناقص · Minimum ${c.MINW} USDT` });
+    const blk = await withdrawBlock(env, uid); if (blk) return json({ error: blk });
     if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status='pending'", [uid]))[0]) return json({ error: "عندك طلب قيد المعالجة · Pending request exists" });
     const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
     if (!ok) return json({ error: "حاول مرة أخرى · Try again" });
@@ -97,18 +108,17 @@ async function apiRoute(env, route, init, body) {
   if (route === "api/start") {
     if (u.ads_today >= c.CAP) return json({ error: "وصلت الحد اليومي / Daily limit reached" });
     if (Date.now() / 1000 - u.last_ad < c.CD) return json({ error: "تمهل قليلا / Wait a bit" });
-    const t = hex(crypto.getRandomValues(new Uint8Array(8)));
-    await sql(env, "insert into ad_tokens(uid,token,ts) values($1,$2,$3) on conflict(uid) do update set token=excluded.token, ts=excluded.ts", [uid, t, Date.now() / 1000]);
+    const t = uid + "_" + hex(crypto.getRandomValues(new Uint8Array(8)));
+    await sql(env, "insert into ad_starts(token,uid,ts) values($1,$2,$3)", [t, uid, Date.now() / 1000]);
+    await sql(env, "update users set last_ad=$1 where id=$2", [Date.now() / 1000, uid]);
     return json({ token: t });
   }
   if (route === "api/reward") {
-    const tk = (await sql(env, "delete from ad_tokens where uid=$1 returning *", [uid]))[0];
-    if (!tk || tk.token !== body.t || Date.now() / 1000 - Number(tk.ts) < 8) return json({ error: "invalid" });
-    if (u.ads_today >= c.CAP) return json({ error: "limit" });
-    await sql(env, "update users set points=points+$1, ads_today=ads_today+1, total_ads=total_ads+1, last_ad=$2 where id=$3", [c.PPA, Number(tk.ts), uid]);
-    if (u.ref_by) await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((c.PPA * c.REF) / 100), u.ref_by]);
-    const d = view(c, await getUser(env, uid)); d.added = c.PPA;
-    return json(d);
+    // points are credited only by the Monetag postback; this just reports the result
+    const r = (await sql(env, "select pts from ad_starts where token=$1 and uid=$2", [String(body.t || ""), uid]))[0];
+    if (!r) return json({ error: "invalid" });
+    if (r.pts === null || r.pts === undefined) return json({ pending: true });
+    const d = view(c, await getUser(env, uid)); d.added = Number(r.pts); return json(d);
   }
   return json({ error: "nf" }, 404);
 }
@@ -140,6 +150,7 @@ async function onMessage(env, m, origin) {
       return tg(env, "sendMessage", { chat_id: chat, text: "الاستعمال: /withdraw TRC20 عنوان_المحفظة\nأو: /withdraw BEP20 عنوان_المحفظة\n(عنوان USDT من Binance، تأكد من الشبكة)" });
     const u = await getUser(env, uid); const usd = u.points / c.PPU;
     if (usd < c.MINW) return tg(env, "sendMessage", { chat_id: chat, text: `الرصيد ناقص. أقل سحب ${c.MINW} USDT، عندك ${usd.toFixed(3)}` });
+    const blk = await withdrawBlock(env, uid); if (blk) return tg(env, "sendMessage", { chat_id: chat, text: blk });
     if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status='pending'", [uid]))[0])
       return tg(env, "sendMessage", { chat_id: chat, text: "عندك طلب سحب قيد المعالجة." });
     const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
@@ -179,6 +190,27 @@ export default {
       if (route === "app")
         return new Response(PAGE.replace("__SUPPORT_URL__", () => SUP).replace("__AD_SCRIPT_TAG__", () => env.AD_SCRIPT_TAG || "").replace("__AD_SHOW_JS__", env.AD_SHOW_JS || "Promise.reject()"),
           { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      if (route === "postback") {
+        const q = url.searchParams; const sec = String(env.POSTBACK_SECRET || "");
+        if (!sec || q.get("secret") !== sec) return new Response("no", { status: 403 });
+        await init_(env);
+        if (q.get("reward_event_type") !== "valued") return new Response("ok");
+        const ymid = String(q.get("ymid") || ""); const ev = String(q.get("event_type") || "x").slice(0, 20);
+        const st = (await sql(env, "select uid from ad_starts where token=$1 and ts > $2", [ymid, Date.now() / 1000 - 7200]))[0];
+        if (!st) return new Response("ok");
+        const uid = Number(st.uid); const tgid = q.get("telegram_id");
+        if (tgid && /^\d+$/.test(tgid) && Number(tgid) !== uid) return new Response("ok");
+        const first = (await sql(env, "insert into ad_events(ymid,ev) values($1,$2) on conflict do nothing returning 1 x", [ymid, ev]))[0];
+        if (!first) return new Response("ok");
+        const c = cfg(env); const price = Math.min(Math.max(Number(q.get("estimated_price")) || 0, 0), 0.5);
+        const pts = Math.round(price * c.PPU * c.SHARE / 100); const imp = ev === "impression" ? 1 : 0;
+        await sql(env, "update ad_starts set pts=coalesce(pts,0)+$1 where token=$2", [pts, ymid]);
+        await getUser(env, uid);
+        await sql(env, "update users set points=points+$1, ads_today=ads_today+$2, total_ads=total_ads+$2 where id=$3", [pts, imp, uid]);
+        const rb = (await sql(env, "select ref_by from users where id=$1", [uid]))[0];
+        if (rb && rb.ref_by) await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((pts * c.REF) / 100), Number(rb.ref_by)]);
+        return new Response("ok");
+      }
       if (route === "setup") {
         const r = await tg(env, "setWebhook", { url: url.origin + "/wh", secret_token: await whSecret(env), drop_pending_updates: true });
         await tg(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "Watch ads", web_app: { url: url.origin + "/app" } } });
