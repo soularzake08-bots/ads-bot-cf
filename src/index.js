@@ -91,9 +91,8 @@ async function apiRoute(env, route, init, body) {
       refs, ref_percent: c.REF, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
   }
   if (route === "api/withdraw") {
-    const net = String(body.network || "").toUpperCase(); const addr = String(body.address || "").trim();
-    if (net === "TRC20" ? !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr) : net === "BEP20" ? !/^0x[0-9a-fA-F]{40}$/.test(addr) : true)
-      return json({ error: "عنوان غير صحيح · Invalid address" });
+    const net = "BINANCE_ID"; const addr = String(body.address || "").trim();
+    if (!/^\d{5,12}$/.test(addr)) return json({ error: "رقم Binance ID غير صحيح (أرقام فقط) · Invalid Binance ID (digits only)" });
     const usd = u.points / c.PPU;
     if (usd < c.MINW) return json({ error: `الرصيد ناقص · Minimum ${c.MINW} USDT` });
     const blk = await withdrawBlock(env, uid); if (blk) return json({ error: blk });
@@ -101,7 +100,7 @@ async function apiRoute(env, route, init, body) {
     const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
     if (!ok) return json({ error: "حاول مرة أخرى · Try again" });
     const w = (await sql(env, "insert into withdrawals(uid,usd,points,address,network) values($1,$2,$3,$4,$5) returning id", [uid, Math.round(usd * 1000) / 1000, u.points, addr, net]))[0].id;
-    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\n${net}\n${addr}`,
+    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\nBinance ID: ${addr}\n(تحويل داخلي · internal transfer)`,
       reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
     return json({ ok: true });
   }
@@ -146,20 +145,7 @@ async function onMessage(env, m, origin) {
     const v = view(c, await getUser(env, uid));
     await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text: `النقاط: ${v.points} ≈ ${v.usd} USDT\nأقل سحب: ${c.MINW} USDT` });
   } else if (cmd === "/withdraw") {
-    if (parts.length !== 3 || !["TRC20", "BEP20"].includes(parts[1].toUpperCase()))
-      return tg(env, "sendMessage", { chat_id: chat, text: "الاستعمال: /withdraw TRC20 عنوان_المحفظة\nأو: /withdraw BEP20 عنوان_المحفظة\n(عنوان USDT من Binance، تأكد من الشبكة)" });
-    const u = await getUser(env, uid); const usd = u.points / c.PPU;
-    if (usd < c.MINW) return tg(env, "sendMessage", { chat_id: chat, text: `الرصيد ناقص. أقل سحب ${c.MINW} USDT، عندك ${usd.toFixed(3)}` });
-    const blk = await withdrawBlock(env, uid); if (blk) return tg(env, "sendMessage", { chat_id: chat, text: blk });
-    if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status='pending'", [uid]))[0])
-      return tg(env, "sendMessage", { chat_id: chat, text: "عندك طلب سحب قيد المعالجة." });
-    const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
-    if (!ok) return;
-    const net = parts[1].toUpperCase();
-    const w = (await sql(env, "insert into withdrawals(uid,usd,points,address,network) values($1,$2,$3,$4,$5) returning id", [uid, Math.round(usd * 1000) / 1000, u.points, parts[2], net]))[0].id;
-    await tg(env, "sendMessage", { chat_id: chat, text: "تسجل طلب السحب. غادي يتخلص يدويا قريبا." });
-    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\n${net}\n${parts[2]}`,
-      reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
+    await tg(env, "sendMessage", { chat_id: chat, reply_markup: kb(origin), text: "للسحب: افتح التطبيق ← تبويب السحب، وأدخل Binance ID (رقم UID) ديالك.\nTo withdraw: open the app, Withdraw tab, and enter your Binance ID (UID number)." });
   } else if (cmd === "/user" && uid === c.ADMIN) {
     const id = Number(parts[1]);
     if (!id) return tg(env, "sendMessage", { chat_id: chat, text: "Usage: /user <telegram id>" });
