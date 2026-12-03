@@ -96,7 +96,7 @@ async function apiRoute(env, route, init, body) {
   }
   if (route === "api/start") {
     if (u.ads_today >= c.CAP) return json({ error: "وصلت الحد اليومي / Daily limit reached" });
-    if (Date.now() / 1000 - u.last_ad < c.CD) return json({ error: "تمهل شوية / Wait a bit" });
+    if (Date.now() / 1000 - u.last_ad < c.CD) return json({ error: "تمهل قليلا / Wait a bit" });
     const t = hex(crypto.getRandomValues(new Uint8Array(8)));
     await sql(env, "insert into ad_tokens(uid,token,ts) values($1,$2,$3) on conflict(uid) do update set token=excluded.token, ts=excluded.ts", [uid, t, Date.now() / 1000]);
     return json({ token: t });
