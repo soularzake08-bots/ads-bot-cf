@@ -67,10 +67,9 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
 <div id="wd" class="pg">
  <div class="hero"><div class="lbl">متاح للسحب<small>Available</small></div><div class="usd" id="usd2">0.000 USDT</div><div class="pts" id="minw"></div></div>
  <h3>سحب USDT (Binance) <small style="display:inline">· Withdraw</small></h3>
- <select id="net"><option value="TRC20">USDT · TRC20 (Tron)</option><option value="BEP20">USDT · BEP20 (BSC)</option></select>
- <input id="addr" placeholder="Wallet address / عنوان المحفظة" autocomplete="off">
+ <input id="addr" inputmode="numeric" placeholder="Binance ID (UID) / رقم Binance ID" autocomplete="off">
  <button class="btn" id="wb" onclick="withdraw()">طلب سحب<small style="color:#4a3a10">Request withdrawal</small></button>
- <p class="note">انسخ عنوان USDT من Binance وتأكد من الشبكة. الدفع يدويا بعد المراجعة.<br>Copy the USDT deposit address from Binance and match the network. Paid manually after review.</p>
+ <p class="note">أدخل Binance ID (رقم UID فقط، تلقاه فـ Binance > الملف الشخصي). الدفع تحويل داخلي بدون رسوم، يدويا بعد المراجعة. تأكد من الرقم مزيان.<br>Enter your Binance ID (UID number only, found in Binance &gt; Profile). Paid by internal transfer, manually after review. Double-check the number.</p>
  <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
  <h3>السجل · History</h3><div id="hist"></div>
 </div>
@@ -105,10 +104,14 @@ async function watch(){const b=$('w');b.disabled=true;
   if(d.error||d.pending){toast('قيد التأكيد، سيظهر الرصيد قريبا · Pending confirmation','err');await load()}else{toast('+'+d.added+' نقطة · points','ok');await load()}
  }catch(e){toast('خطأ · Error','err')}
  const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
-async function withdraw(){const b=$('wb');b.disabled=true;
- const d=await api('withdraw',{network:$('net').value,address:$('addr').value.trim()});
- if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
- await load();b.disabled=false}
+async function withdraw(){const id=$('addr').value.trim();
+ if(!/^\\d{5,12}$/.test(id)){toast('رقم Binance ID غير صحيح · Invalid Binance ID','err');return}
+ const msg='هل Binance ID صحيح؟ / Is this your Binance ID? '+id;
+ const go=async()=>{const b=$('wb');b.disabled=true;
+  const d=await api('withdraw',{address:id});
+  if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
+  await load();b.disabled=false};
+ try{tg.showConfirm(msg,ok=>{if(ok)go()})}catch(e){if(confirm(msg))go()}}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
 function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
 function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('شاهد إعلانات واجمع نقاط، وبدلها بـ USDT · Watch ads, collect points, swap them for USDT'))}
