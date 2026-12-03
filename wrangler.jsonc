@@ -8,7 +8,7 @@
     "POINTS_PER_USD": "20000",
     "MIN_WITHDRAW_USD": "0.5",
     "DAILY_AD_CAP": "40",
-    "AD_COOLDOWN_SEC": "45",
+    "AD_COOLDOWN_SEC": "10",
     "REF_PERCENT": "10",
     "AD_SCRIPT_TAG": "<script src='//libtl.com/sdk.js' data-zone='12407006' data-sdk='show_12407006'></script>",
     "AD_SHOW_JS": "show_12407006()",
