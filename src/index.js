@@ -160,6 +160,17 @@ async function onMessage(env, m, origin) {
     await tg(env, "sendMessage", { chat_id: chat, text: "تسجل طلب السحب. غادي يتخلص يدويا قريبا." });
     await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\n${net}\n${parts[2]}`,
       reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
+  } else if (cmd === "/user" && uid === c.ADMIN) {
+    const id = Number(parts[1]);
+    if (!id) return tg(env, "sendMessage", { chat_id: chat, text: "Usage: /user <telegram id>" });
+    const r = (await sql(env, "select * from users where id=$1", [id]))[0];
+    if (!r) return tg(env, "sendMessage", { chat_id: chat, text: "User not found" });
+    const refs = (await sql(env, "select count(*) n from users where ref_by=$1", [id]))[0].n;
+    const ws = await sql(env, "select id,usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 5", [id]);
+    const st = (await sql(env, "select count(*) n, count(pts) k, coalesce(sum(pts),0) p from ad_starts where uid=$1", [id]))[0];
+    await tg(env, "sendMessage", { chat_id: chat, text:
+      `User ${id}\npoints ${r.points} (~${(Number(r.points) / c.PPU).toFixed(3)} USDT)\nads today ${r.ads_today}, total ${r.total_ads}\ncreated ${r.created}\nreferred by ${r.ref_by || "-"}, invited ${refs}\nad starts ${st.n}, confirmed ${st.k}, pts from confirmed ${st.p}\nwithdrawals: ` +
+      (ws.length ? ws.map((w) => `#${w.id} ${Number(w.usd)} ${w.network} ${w.status}`).join(" | ") : "none") });
   } else if (cmd === "/stats" && uid === c.ADMIN) {
     const r = (await sql(env, "select count(*) n, coalesce(sum(total_ads),0) a, coalesce(sum(points),0) p from users"))[0];
     await tg(env, "sendMessage", { chat_id: chat, text: `users ${r.n} | ads watched ${r.a} | unpaid points ${r.p} (~${(Number(r.p) / c.PPU).toFixed(2)} USDT)` });
@@ -208,7 +219,11 @@ export default {
         await getUser(env, uid);
         await sql(env, "update users set points=points+$1, ads_today=ads_today+$2, total_ads=total_ads+$2 where id=$3", [pts, imp, uid]);
         const rb = (await sql(env, "select ref_by from users where id=$1", [uid]))[0];
-        if (rb && rb.ref_by) await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((pts * c.REF) / 100), Number(rb.ref_by)]);
+        if (rb && rb.ref_by) {
+          const sp = Object.fromEntries(String(env.SPECIAL_REFS || "").split(",").map((x) => x.trim().split(":")).filter((x) => x[0] && x[1]));
+          const pct = sp[String(rb.ref_by)] !== undefined ? Number(sp[String(rb.ref_by)]) : c.REF;
+          await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((pts * pct) / 100), Number(rb.ref_by)]);
+        }
         return new Response("ok");
       }
       if (route === "setup") {
