@@ -6,12 +6,13 @@
     "ADMIN_ID": "7438394116",
     "POINTS_PER_AD": "10",
     "POINTS_PER_USD": "20000",
-    "MIN_WITHDRAW_USD": "0.5",
+    "MIN_WITHDRAW_USD": "2",
     "DAILY_AD_CAP": "40",
     "AD_COOLDOWN_SEC": "20",
+    "POINT_SHARE_PCT": "50",
     "REF_PERCENT": "10",
     "AD_SCRIPT_TAG": "<script src='//libtl.com/sdk.js' data-zone='12407006' data-sdk='show_12407006'></script>",
-    "AD_SHOW_JS": "show_12407006()",
+    "AD_SHOW_JS": "show_12407006({ymid:t.token})",
     "SUPPORT_WA": "212769904059"
   }
 }
