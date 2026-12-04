@@ -67,9 +67,11 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
 <div id="wd" class="pg">
  <div class="hero"><div class="lbl">متاح للسحب<small>Available</small></div><div class="usd" id="usd2">0.000 USDT</div><div class="pts" id="minw"></div></div>
  <h3>سحب USDT (Binance) <small style="display:inline">· Withdraw</small></h3>
+ <select id="meth" onchange="meth()"><option value="BINANCE_ID">Binance ID (USDT)</option><option value="CASHPLUS">Cash Plus</option><option value="CIH">CIH Bank</option><option value="BARID">Barid Bank (Al Barid)</option></select>
+ <input id="nm" placeholder="الاسم الكامل / Full name" autocomplete="off" style="display:none">
  <input id="addr" inputmode="numeric" placeholder="Binance ID (UID) / رقم Binance ID" autocomplete="off">
  <button class="btn" id="wb" onclick="withdraw()">طلب سحب<small style="color:#4a3a10">Request withdrawal</small></button>
- <p class="note">أدخل Binance ID (رقم UID فقط، تلقاه فـ Binance > الملف الشخصي). الدفع تحويل داخلي بدون رسوم، يدويا بعد المراجعة. تأكد من الرقم مزيان.<br>Enter your Binance ID (UID number only, found in Binance &gt; Profile). Paid by internal transfer, manually after review. Double-check the number.</p>
+ <p class="note" id="wnote"></p>
  <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
  <h3>السجل · History</h3><div id="hist"></div>
 </div>
@@ -91,8 +93,8 @@ function render(d){S=d;
  $('rate').innerHTML='<div>النقاط حسب قيمة كل إعلان · '+d.ppu.toLocaleString('en')+' نقطة = 1 USDT</div><div dir="ltr" style="text-align:start">Points depend on the ad value · '+d.ppu.toLocaleString('en')+' pts = 1 USDT</div>';
  $('chip').textContent='ID '+d.uid;
  $('refs').textContent=d.refs;$('refpct').textContent='+'+d.ref_percent+'% من أرباحهم · of their earnings';
- $('link').textContent=d.ref_link;$('minw').textContent='الحد الأدنى · Min '+d.minw+' USDT';
- $('hist').innerHTML=d.history.length?d.history.map(h=>'<div class="item"><div>'+h.usd+' USDT<small>'+h.network+' · '+h.ts.slice(0,10)+'</small></div><span class="st '+h.status+'">'+({pending:'قيد المراجعة',paid:'تم الدفع ✅',rejected:'مرفوض'}[h.status]||h.status)+'</span></div>').join(''):'<p class="note">لا يوجد سحب بعد · No withdrawals yet</p>';
+ $('link').textContent=d.ref_link;meth();
+ $('hist').innerHTML=d.history.length?d.history.map(h=>'<div class="item"><div>'+h.usd+' USDT<small>'+({BINANCE_ID:'Binance',CASHPLUS:'Cash Plus',CIH:'CIH',BARID:'Barid Bank'}[h.network]||h.network)+' · '+h.ts.slice(0,10)+'</small></div><span class="st '+h.status+'">'+({pending:'قيد المراجعة',paid:'تم الدفع ✅',rejected:'مرفوض'}[h.status]||h.status)+'</span></div>').join(''):'<p class="note">لا يوجد سحب بعد · No withdrawals yet</p>';
 }
 async function load(){$('err').style.display='none';
  try{const d=await api('me');if(d.error)throw 0;render(d)}catch(e){$('err').style.display='block'}}
@@ -104,12 +106,17 @@ async function watch(){const b=$('w');b.disabled=true;
   if(d.error||d.pending){toast('قيد التأكيد، سيظهر الرصيد قريبا · Pending confirmation','err');await load()}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}
  }catch(e){toast('خطأ · Error','err')}
  const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
-async function withdraw(){const id=$('addr').value.trim();
- if(!/^\\d{5,12}$/.test(id)){toast('رقم Binance ID غير صحيح · Invalid Binance ID','err');return}
- const msg='هل Binance ID صحيح؟ / Is this your Binance ID? '+id;
+const MN={BINANCE_ID:['Binance ID (UID) / رقم Binance ID','أدخل Binance ID (رقم UID فقط، تلقاه فـ Binance > الملف الشخصي). الدفع تحويل داخلي بدون رسوم، يدويا بعد المراجعة.','Enter your Binance ID (UID number only, in Binance > Profile). Paid by internal transfer, manually after review.'],CASHPLUS:['رقم الهاتف / Phone (06xxxxxxxx)','Cash Plus: اكتب اسمك الكامل ورقم هاتفك. غادي نصيفطو ليك الفلوس يدويا.','Cash Plus: enter your full name and phone number. Paid manually.'],CIH:['RIB (24 رقم / digits)','CIH Bank: اكتب اسمك الكامل و RIB (24 رقم). التحويل يدويا بعد المراجعة.','CIH Bank: enter your full name and RIB (24 digits). Paid manually after review.'],BARID:['RIB (24 رقم / digits)','Barid Bank: اكتب اسمك الكامل و RIB (24 رقم). التحويل يدويا بعد المراجعة.','Barid Bank: enter your full name and RIB (24 digits). Paid manually after review.']};
+function meth(){const m=$('meth').value,x=MN[m];$('nm').style.display=m==='BINANCE_ID'?'none':'block';$('addr').placeholder=x[0];
+ const mn=m==='BINANCE_ID'?(S?S.minw:0.02)+' USDT':'~'+(S?S.min_mad:1)+' USD (10 MAD)';
+ $('wnote').innerHTML=x[1]+' الحد الأدنى: '+mn+'<br>'+x[2]+' Min: '+mn;$('minw').textContent='الحد الأدنى · Min '+mn}
+async function withdraw(){const m=$('meth').value,id=$('addr').value.trim(),nm=$('nm').value.trim();
+ if(m==='BINANCE_ID'&&!/^\\d{5,12}$/.test(id)){toast('رقم Binance ID غير صحيح · Invalid Binance ID','err');return}
+ if(m!=='BINANCE_ID'&&nm.split(/\\s+/).length<2){toast('اكتب الاسم الكامل · Enter your full name','err');return}
+ const msg=(m==='BINANCE_ID'?'Binance ID: '+id:$('meth').selectedOptions[0].text+'\\n'+nm+'\\n'+id)+'\\n\\nهل المعلومات صحيحة؟ / Are these details correct?';
  const go=async()=>{const b=$('wb');b.disabled=true;
-  const d=await api('withdraw',{address:id});
-  if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value=''}
+  const d=await api('withdraw',{method:m,name:nm,detail:id});
+  if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value='';$('nm').value=''}
   await load();b.disabled=false};
  try{tg.showConfirm(msg,ok=>{if(ok)go()})}catch(e){if(confirm(msg))go()}}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
