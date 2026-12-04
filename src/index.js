@@ -40,6 +40,12 @@ async function init(env) {
   await sql(env, `create table if not exists ad_starts(token text primary key, uid bigint, ts double precision, pts bigint)`);
   await sql(env, `create table if not exists ad_events(ymid text, ev text, primary key(ymid, ev))`);
   await sql(env, `alter table users add column if not exists created timestamptz default now()`);
+  const dt = (await sql(env, "select data_type from information_schema.columns where table_name='users' and column_name='points'"))[0];
+  if (dt && dt.data_type !== "numeric") {
+    await sql(env, "alter table users alter column points type numeric(20,4)");
+    await sql(env, "alter table withdrawals alter column points type numeric(20,4)");
+    await sql(env, "alter table ad_starts alter column pts type numeric(20,4)");
+  }
   ready = true;
 }
 async function getUser(env, uid) {
@@ -116,7 +122,7 @@ async function apiRoute(env, route, init, body) {
     // points are credited only by the Monetag postback; this just reports the result
     const r = (await sql(env, "select pts from ad_starts where token=$1 and uid=$2", [String(body.t || ""), uid]))[0];
     if (!r) return json({ error: "invalid" });
-    if (r.pts === null || r.pts === undefined) return json({ pending: true });
+    if (r.pts === null || r.pts === undefined || Number(r.pts) <= 0) return json({ pending: true });
     const d = view(c, await getUser(env, uid)); d.added = Number(r.pts); return json(d);
   }
   return json({ error: "nf" }, 404);
@@ -206,7 +212,7 @@ export default {
         const first = (await sql(env, "insert into ad_events(ymid,ev) values($1,$2) on conflict do nothing returning 1 x", [ymid, ev]))[0];
         if (!first) return new Response("ok");
         const c = cfg(env); const price = Math.min(Math.max(Number(q.get("estimated_price")) || 0, 0), 0.5);
-        const pts = Math.round(price * c.PPU * c.SHARE / 100); const imp = ev === "impression" ? 1 : 0;
+        const pts = Math.round(price * c.PPU * c.SHARE / 100 * 10000) / 10000; const imp = ev === "impression" ? 1 : 0;
         await sql(env, "update ad_starts set pts=coalesce(pts,0)+$1 where token=$2", [pts, ymid]);
         await getUser(env, uid);
         await sql(env, "update users set points=points+$1, ads_today=ads_today+$2, total_ads=total_ads+$2 where id=$3", [pts, imp, uid]);
@@ -214,7 +220,7 @@ export default {
         if (rb && rb.ref_by) {
           const sp = Object.fromEntries(String(env.SPECIAL_REFS || "").split(",").map((x) => x.trim().split(":")).filter((x) => x[0] && x[1]));
           const pct = sp[String(rb.ref_by)] !== undefined ? Number(sp[String(rb.ref_by)]) : c.REF;
-          await sql(env, "update users set points=points+$1 where id=$2", [Math.floor((pts * pct) / 100), Number(rb.ref_by)]);
+          await sql(env, "update users set points=points+$1 where id=$2", [Math.round(pts * pct / 100 * 10000) / 10000, Number(rb.ref_by)]);
         }
         return new Response("ok");
       }
