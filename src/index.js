@@ -12,7 +12,7 @@ async function whSecret(env) { return hex(await crypto.subtle.digest("SHA-256", 
 const num = (env, k, d) => Number(env[k] ?? d);
 const cfg = (env) => ({
   ADMIN: Number(env.ADMIN_ID), PPA: num(env, "POINTS_PER_AD", 10), PPU: num(env, "POINTS_PER_USD", 20000),
-  MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
+  MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), MINMAD: num(env, "MIN_MAD_USD", 1), MADRATE: num(env, "MAD_PER_USD", 10), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
   REF: num(env, "REF_PERCENT", 10),
 });
 
@@ -94,19 +94,36 @@ async function apiRoute(env, route, init, body) {
     const refs = Number((await sql(env, "select count(*) n from users where ref_by=$1", [uid]))[0].n);
     const hist = (await sql(env, "select usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 8", [uid])).map((h) => ({ usd: Number(h.usd), network: h.network, status: h.status, ts: String(h.ts) }));
     return json({ ...view(c, u), uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
-      refs, ref_percent: c.REF, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
+      refs, ref_percent: c.REF, min_mad: c.MINMAD, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
   }
   if (route === "api/withdraw") {
-    const net = "BINANCE_ID"; const addr = String(body.address || "").trim();
-    if (!/^\d{5,12}$/.test(addr)) return json({ error: "رقم Binance ID غير صحيح (أرقام فقط) · Invalid Binance ID (digits only)" });
-    const usd = u.points / c.PPU;
-    if (usd < c.MINW) return json({ error: `الرصيد ناقص · Minimum ${c.MINW} USDT` });
+    const method = String(body.method || "BINANCE_ID").toUpperCase();
+    const clean = (x, n) => String(x || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+    let addr, min, label;
+    if (method === "BINANCE_ID") {
+      addr = clean(body.detail, 20); min = c.MINW; label = "Binance ID: " + addr + "\n(تحويل داخلي · internal transfer)";
+      if (!/^\d{5,12}$/.test(addr)) return json({ error: "رقم Binance ID غير صحيح (أرقام فقط) · Invalid Binance ID (digits only)" });
+    } else if (method === "CASHPLUS" || method === "CIH" || method === "BARID") {
+      const name = clean(body.name, 60);
+      if (name.length < 5 || name.split(" ").length < 2) return json({ error: "اكتب الاسم الكامل · Enter your full name" });
+      const raw = clean(body.detail, 40).replace(/[ .-]/g, "");
+      min = c.MINMAD;
+      if (method === "CASHPLUS") {
+        if (!/^(?:\+212|0)[5-7]\d{8}$/.test(raw)) return json({ error: "رقم الهاتف غير صحيح · Invalid phone number" });
+        addr = name + " | " + raw; label = "Cash Plus\nالاسم / Name: " + name + "\nالهاتف / Phone: " + raw;
+      } else {
+        if (!/^\d{24}$/.test(raw)) return json({ error: "RIB لازم يكون 24 رقم · RIB must be 24 digits" });
+        addr = name + " | " + raw; label = (method === "CIH" ? "CIH Bank" : "Barid Bank") + "\nالاسم / Name: " + name + "\nRIB: " + raw;
+      }
+    } else return json({ error: "طريقة غير صحيحة · Invalid method" });
+    const net = method; const usd = u.points / c.PPU;
+    if (usd < min) return json({ error: method === "BINANCE_ID" ? `الرصيد ناقص · Minimum ${min} USDT` : `الرصيد ناقص · Minimum ~${min} USD (10 MAD)` });
     const blk = await withdrawBlock(env, uid); if (blk) return json({ error: blk });
     if ((await sql(env, "select 1 x from withdrawals where uid=$1 and status='pending'", [uid]))[0]) return json({ error: "عندك طلب قيد المعالجة · Pending request exists" });
     const ok = (await sql(env, "update users set points=0 where id=$1 and points=$2 returning 1 x", [uid, u.points]))[0];
     if (!ok) return json({ error: "حاول مرة أخرى · Try again" });
     const w = (await sql(env, "insert into withdrawals(uid,usd,points,address,network) values($1,$2,$3,$4,$5) returning id", [uid, Math.round(usd * 1000) / 1000, u.points, addr, net]))[0].id;
-    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USDT\nBinance ID: ${addr}\n(تحويل داخلي · internal transfer)`,
+    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USD (~${(usd * c.MADRATE).toFixed(1)} MAD)\n${label}`,
       reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
     return json({ ok: true });
   }
@@ -156,7 +173,7 @@ async function onMessage(env, m, origin) {
     const ws = await sql(env, "select id,uid,usd,address,network from withdrawals where status='pending' order by id limit 20");
     if (!ws.length) return tg(env, "sendMessage", { chat_id: chat, text: "لا توجد طلبات سحب · No pending withdrawals" });
     for (const w of ws)
-      await tg(env, "sendMessage", { chat_id: chat, text: `طلب سحب #${w.id}\nUser ${w.uid}\n${Number(w.usd).toFixed(3)} USDT\n${w.network === "BINANCE_ID" ? "Binance ID: " : w.network + " "}${w.address}`,
+      await tg(env, "sendMessage", { chat_id: chat, text: `طلب سحب #${w.id}\nUser ${w.uid}\n${Number(w.usd).toFixed(3)} USDT\n${w.network} | ${w.address}`,
         reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w.id}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w.id}` }]] } });
   } else if (cmd === "/user" && uid === c.ADMIN) {
     const id = Number(parts[1]);
