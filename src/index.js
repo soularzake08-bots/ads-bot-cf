@@ -209,6 +209,18 @@ async function onMessage(env, m, origin) {
     for (const w of ws)
       await tg(env, "sendMessage", { chat_id: chat, text: `طلب سحب #${w.id}\nUser ${w.uid}\n${Number(w.usd).toFixed(3)} USDT\n${w.network} | ${w.address}`,
         reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w.id}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w.id}` }]] } });
+  } else if (cmd === "/dbg" && uid === c.ADMIN) {
+    const id = Number(parts[1]) || uid; const now = Date.now() / 1000;
+    const r = (await sql(env, "select points,ads_today,tads_today,ag_today,total_ads,last_ad,tads_last,ag_last from users where id=$1", [id]))[0] || {};
+    const st = await sql(env, "select ts,pts from ad_starts where uid=$1 order by ts desc limit 6", [id]);
+    const tt = await sql(env, "select ts from tads_tokens where uid=$1", [id]);
+    const at = await sql(env, "select ts from ag_tokens where uid=$1", [id]);
+    const ev = (await sql(env, "select count(*) n from ad_events"))[0].n;
+    const age = (t) => Math.round(now - Number(t)) + "s";
+    const txt = `user ${id}: pts ${r.points} | monetag today ${r.ads_today} total ${r.total_ads} | tads today ${r.tads_today} | adsgram today ${r.ag_today}\n` +
+      `last starts (age:pts): ` + (st.map((x) => age(x.ts) + ":" + (x.pts === null ? "none" : x.pts)).join(", ") || "none") + `\n` +
+      `open tads token: ${tt.length ? age(tt[0].ts) : "none"} | open adsgram token: ${at.length ? age(at[0].ts) : "none"} | postback events total ${ev}`;
+    await tg(env, "sendMessage", { chat_id: chat, text: txt });
   } else if (cmd === "/botid" && uid === c.ADMIN) {
     const me = (await tg(env, "getMe", {})).result;
     await tg(env, "sendMessage", { chat_id: chat, text: `Bot id: ${me.id} (@${me.username})` });
