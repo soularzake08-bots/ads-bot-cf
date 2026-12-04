@@ -124,16 +124,19 @@ async function withdraw(){const m=$('meth').value,id=$('addr').value.trim(),nm=$
   await load();b.disabled=false};
  try{tg.showConfirm(msg,ok=>{if(ok)go()})}catch(e){if(confirm(msg))go()}}
 let AG=null;
+const AGOFF=/not active|inactive|not found|moderat|disabled|blocked|block id|blockid|wrong block|invalid/i;
+function agHide(){const b=$('ag');if(b)b.style.display='none';try{localStorage.setItem('agoff',String(Date.now()))}catch(e){}}
+try{const t=+localStorage.getItem('agoff');if(t&&Date.now()-t<3600000)document.addEventListener('DOMContentLoaded',agHide)}catch(e){}
 function agMsg(r){try{if(r&&typeof r==='object')return (r.description||r.message||'')+(r.state?' ['+r.state+']':'');return String(r||'')}catch(e){return ''}}
 async function watchAg(){const b=$('ag');b.disabled=true;
  try{
   if(!window.Adsgram){toast('AdsGram SDK لم يتحمل · SDK not loaded','err');b.disabled=false;return}
   if(!AG)AG=window.Adsgram.init({blockId:"63558",debug:false});
   const t=await api('ag_start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
-  let r;try{r=await AG.show()}catch(e){toast('AdsGram: '+(agMsg(e)||'no ad / skipped')+' · لا يوجد إعلان','err');b.disabled=false;setTimeout(()=>{b.disabled=false},3000);return}
+  let r;try{r=await AG.show()}catch(e){const m=agMsg(e);if(AGOFF.test(m)){agHide();toast('قريبا · Coming soon','err');return}toast('لا يوجد إعلان الآن · No ad available now','err');b.disabled=false;setTimeout(()=>{b.disabled=false},3000);return}
   if(r&&r.done){const d=await api('ag_reward',{t:t.token});if(d.error){toast('لم تتم المكافأة · Not rewarded ('+d.error+')','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}}
-  else toast('AdsGram: '+(agMsg(r)||'not completed')+' · لم تكتمل المشاهدة','err')}
- catch(e){toast('AdsGram error: '+((e&&e.message)||agMsg(e)||'?'),'err')}
+  else{const m=agMsg(r);if(AGOFF.test(m)){agHide();toast('قريبا · Coming soon','err')}else toast('لم تكتمل المشاهدة · Not completed','err')}}
+ catch(e){toast('لا يوجد إعلان الآن · No ad available now','err')}
  setTimeout(()=>b.disabled=false,5000)}
 let TADS=null,TT=null;
 function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,onShowReward:async()=>{if(!TT)return;const t=TT;TT=null;const d=await api('tads_reward',{t});if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}},onAdsNotFound:()=>{TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}})}catch(e){TADS=null}}
