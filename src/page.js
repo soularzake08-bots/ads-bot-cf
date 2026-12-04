@@ -4,6 +4,7 @@ export const PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charse
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 __AD_SCRIPT_TAG__
 <script src="https://w.tads.me/widget.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 :root{--bg:#0a0e16;--card:#131a26;--card2:#18212f;--line:#243044;--gold:#f5c451;--gold2:#e0a526;--txt:#f2f5fa;--mut:#8b97ab;--ok:#3ddc97;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -54,6 +55,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="card"><div class="lbl">مجموع المشاهدات<small>Total ads</small></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()">▶️ شاهد إعلان واربح<small style="color:#4a3a10">Watch an ad and earn</small></button>
  <button class="btn sec" id="tw" onclick="watchTads()">🎁 إعلان إضافي صغير<small>Extra small ad bonus</small></button>
+ <button class="btn sec" id="ag" onclick="watchAg()">🎬 إعلان فيديو صغير<small>Small video ad bonus</small></button>
  <p class="note" id="rate"></p>
  <button class="btn sec" onclick="share()">📤 ادع صديق<small>Invite a friend</small></button>
  <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
@@ -121,6 +123,15 @@ async function withdraw(){const m=$('meth').value,id=$('addr').value.trim(),nm=$
   if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value='';$('nm').value=''}
   await load();b.disabled=false};
  try{tg.showConfirm(msg,ok=>{if(ok)go()})}catch(e){if(confirm(msg))go()}}
+let AG=null;
+async function watchAg(){const b=$('ag');b.disabled=true;
+ try{if(!AG)AG=window.Adsgram.init({blockId:"63558",debug:false});
+  const t=await api('ag_start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
+  const r=await AG.show();
+  if(r&&r.done){const d=await api('ag_reward',{t:t.token});if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}}
+  else toast('لم تكتمل المشاهدة · Not completed','err')}
+ catch(e){toast('لا يوجد إعلان الآن · No ad available now','err')}
+ setTimeout(()=>b.disabled=false,5000)}
 let TADS=null,TT=null;
 function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,onShowReward:async()=>{if(!TT)return;const t=TT;TT=null;const d=await api('tads_reward',{t});if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}},onAdsNotFound:()=>{TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}})}catch(e){TADS=null}}
 async function watchTads(){const b=$('tw');b.disabled=true;
