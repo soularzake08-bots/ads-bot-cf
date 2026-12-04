@@ -138,12 +138,18 @@ async function watchAg(){const b=$('ag');b.disabled=true;
   else{const m=agMsg(r);if(AGOFF.test(m)){agHide();toast('قريبا · Coming soon','err')}else toast('لم تكتمل المشاهدة · Not completed','err')}}
  catch(e){toast('لا يوجد إعلان الآن · No ad available now','err')}
  setTimeout(()=>b.disabled=false,5000)}
-let TADS=null,TT=null;
-function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,onShowReward:async()=>{if(!TT)return;const t=TT;TT=null;const d=await api('tads_reward',{t});if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}},onAdsNotFound:()=>{TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}})}catch(e){TADS=null}}
+let TADS=null,TT=null,TDONE=null;
+function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,
+ onShowReward:async()=>{const t=TT;if(!t){toast('TADS: no pending token','err');return}TT=null;let d;try{d=await api('tads_reward',{t})}catch(e){d={error:'net'}}
+  if(d.error){toast('لم تتم المكافأة · Not rewarded ('+d.error+')','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}},
+ onAdsNotFound:()=>{toast('لا يوجد إعلان الآن · No ad available now','err');TT=null}})}catch(e){TADS=null}}
 async function watchTads(){const b=$('tw');b.disabled=true;
  try{if(!TADS)initTads();if(!TADS){toast('لا يوجد إعلان الآن · No ad available now','err');b.disabled=false;return}
   const t=await api('tads_start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
-  TT=t.token;await TADS.showAd()}catch(e){TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}
+  TT=t.token;
+  // keep the token until the reward callback fires: it can arrive after showAd settles, when the user closes the ad
+  try{await TADS.showAd()}catch(e){const m=(e&&e.message)||String(e);if(/no ad|too many|not found/i.test(m)){TT=null;toast('TADS: '+m+' · لا يوجد إعلان','err')}}
+ }catch(e){TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}
  setTimeout(()=>b.disabled=false,5000)}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
 function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
