@@ -3,6 +3,7 @@ export const PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charse
 <title>Earn Ads</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 __AD_SCRIPT_TAG__
+<script src="https://w.tads.me/widget.js"></script>
 <style>
 :root{--bg:#0a0e16;--card:#131a26;--card2:#18212f;--line:#243044;--gold:#f5c451;--gold2:#e0a526;--txt:#f2f5fa;--mut:#8b97ab;--ok:#3ddc97;--bad:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -52,6 +53,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="row"><div class="card"><div class="lbl">إعلانات اليوم<small>Ads today</small></div><b id="ads">–</b><div class="bar"><i id="bar"></i></div></div>
  <div class="card"><div class="lbl">مجموع المشاهدات<small>Total ads</small></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()">▶️ شاهد إعلان واربح<small style="color:#4a3a10">Watch an ad and earn</small></button>
+ <button class="btn sec" id="tw" onclick="watchTads()">🎁 إعلان إضافي صغير<small>Extra small ad bonus</small></button>
  <p class="note" id="rate"></p>
  <button class="btn sec" onclick="share()">📤 ادع صديق<small>Invite a friend</small></button>
  <button class="btn sec" onclick="support()">💬 دعم<small>Support · WhatsApp</small></button>
@@ -119,6 +121,13 @@ async function withdraw(){const m=$('meth').value,id=$('addr').value.trim(),nm=$
   if(d.error)toast(d.error,'err');else{toast('تم تسجيل الطلب · Request sent','ok');$('addr').value='';$('nm').value=''}
   await load();b.disabled=false};
  try{tg.showConfirm(msg,ok=>{if(ok)go()})}catch(e){if(confirm(msg))go()}}
+let TADS=null,TT=null;
+function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,onShowReward:async()=>{if(!TT)return;const t=TT;TT=null;const d=await api('tads_reward',{t});if(d.error){toast('لم تتم المكافأة · Not rewarded','err')}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}},onAdsNotFound:()=>{TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}})}catch(e){TADS=null}}
+async function watchTads(){const b=$('tw');b.disabled=true;
+ try{if(!TADS)initTads();if(!TADS){toast('لا يوجد إعلان الآن · No ad available now','err');b.disabled=false;return}
+  const t=await api('tads_start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
+  TT=t.token;await TADS.showAd()}catch(e){TT=null;toast('لا يوجد إعلان الآن · No ad available now','err')}
+ setTimeout(()=>b.disabled=false,5000)}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent('مرحبا، عندي مشكل في بوت Earn Ads (ID '+(S?S.uid:'')+')');try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
 function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast('تم النسخ · Copied','ok')).catch(()=>toast(S.ref_link))}
 function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent('شاهد إعلانات واجمع نقاط، وبدلها بـ USDT · Watch ads, collect points, swap them for USDT'))}
