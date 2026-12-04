@@ -12,7 +12,7 @@ async function whSecret(env) { return hex(await crypto.subtle.digest("SHA-256", 
 const num = (env, k, d) => Number(env[k] ?? d);
 const cfg = (env) => ({
   ADMIN: Number(env.ADMIN_ID), PPA: num(env, "POINTS_PER_AD", 10), PPU: num(env, "POINTS_PER_USD", 20000),
-  MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), MINMAD: num(env, "MIN_MAD_USD", 1), TADSP: num(env, "TADS_POINTS", 2), TADSCAP: num(env, "TADS_DAILY_CAP", 10), TADSCD: num(env, "TADS_COOLDOWN_SEC", 30), MADRATE: num(env, "MAD_PER_USD", 10), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
+  MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), MINMAD: num(env, "MIN_MAD_USD", 1), TADSP: num(env, "TADS_POINTS", 2), TADSCAP: num(env, "TADS_DAILY_CAP", 10), TADSCD: num(env, "TADS_COOLDOWN_SEC", 30), AGP: num(env, "ADSGRAM_POINTS", 2), AGCAP: num(env, "ADSGRAM_DAILY_CAP", 10), MADRATE: num(env, "MAD_PER_USD", 10), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
   REF: num(env, "REF_PERCENT", 10),
 });
 
@@ -42,6 +42,9 @@ async function init(env) {
   await sql(env, `alter table users add column if not exists created timestamptz default now()`);
   await sql(env, "alter table users add column if not exists tads_today int default 0");
   await sql(env, "alter table users add column if not exists tads_last double precision default 0");
+  await sql(env, "alter table users add column if not exists ag_today int default 0");
+  await sql(env, "alter table users add column if not exists ag_last double precision default 0");
+  await sql(env, `create table if not exists ag_tokens(uid bigint primary key, token text, ts double precision)`);
   await sql(env, `create table if not exists tads_tokens(uid bigint primary key, token text, ts double precision)`);
   const dt = (await sql(env, "select data_type from information_schema.columns where table_name='users' and column_name='points'"))[0];
   if (dt && dt.data_type !== "numeric") {
@@ -53,9 +56,9 @@ async function init(env) {
 }
 async function getUser(env, uid) {
   await sql(env, "insert into users(id) values($1) on conflict do nothing", [uid]);
-  await sql(env, "update users set ads_today=0, tads_today=0, day=current_date where id=$1 and day<current_date", [uid]);
+  await sql(env, "update users set ads_today=0, tads_today=0, ag_today=0, day=current_date where id=$1 and day<current_date", [uid]);
   const r = (await sql(env, "select * from users where id=$1", [uid]))[0];
-  return { ...r, id: Number(r.id), points: Number(r.points), ads_today: Number(r.ads_today), last_ad: Number(r.last_ad), tads_today: Number(r.tads_today || 0), tads_last: Number(r.tads_last || 0), ref_by: r.ref_by ? Number(r.ref_by) : null };
+  return { ...r, id: Number(r.id), points: Number(r.points), ads_today: Number(r.ads_today), last_ad: Number(r.last_ad), tads_today: Number(r.tads_today || 0), ag_today: Number(r.ag_today || 0), ag_last: Number(r.ag_last || 0), tads_last: Number(r.tads_last || 0), ref_by: r.ref_by ? Number(r.ref_by) : null };
 }
 
 // ---- Telegram ----
@@ -97,7 +100,7 @@ async function apiRoute(env, route, init, body) {
     const refs = Number((await sql(env, "select count(*) n from users where ref_by=$1", [uid]))[0].n);
     const hist = (await sql(env, "select usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 8", [uid])).map((h) => ({ usd: Number(h.usd), network: h.network, status: h.status, ts: String(h.ts) }));
     return json({ ...view(c, u), uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
-      refs, ref_percent: c.REF, min_mad: c.MINMAD, tads_pts: c.TADSP, tads_cap: c.TADSCAP, tads_today: u.tads_today, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
+      refs, ref_percent: c.REF, min_mad: c.MINMAD, tads_pts: c.TADSP, tads_cap: c.TADSCAP, tads_today: u.tads_today, ag_today: u.ag_today, ag_cap: c.AGCAP, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
   }
   if (route === "api/withdraw") {
     const method = String(body.method || "BINANCE_ID").toUpperCase();
@@ -129,6 +132,20 @@ async function apiRoute(env, route, init, body) {
     await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USD (~${(usd * c.MADRATE).toFixed(1)} MAD)\n${label}`,
       reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
     return json({ ok: true });
+  }
+  if (route === "api/ag_start") {
+    if (u.ag_today >= c.AGCAP) return json({ error: "وصلت الحد اليومي / Daily limit reached" });
+    if (Date.now() / 1000 - u.ag_last < c.TADSCD) return json({ error: "تمهل قليلا / Wait a bit" });
+    const t = uid + "_" + hex(crypto.getRandomValues(new Uint8Array(8)));
+    await sql(env, "insert into ag_tokens(uid,token,ts) values($1,$2,$3) on conflict(uid) do update set token=excluded.token, ts=excluded.ts", [uid, t, Date.now() / 1000]);
+    return json({ token: t });
+  }
+  if (route === "api/ag_reward") {
+    const tk = (await sql(env, "delete from ag_tokens where uid=$1 returning *", [uid]))[0];
+    if (!tk || tk.token !== body.t || Date.now() / 1000 - Number(tk.ts) < 5) return json({ error: "invalid" });
+    const ok = (await sql(env, "update users set points=points+$1, ag_today=ag_today+1, ag_last=$2 where id=$3 and ag_today<$4 returning 1 x", [c.AGP, Date.now() / 1000, uid, c.AGCAP]))[0];
+    if (!ok) return json({ error: "limit" });
+    const d = view(c, await getUser(env, uid)); d.added = c.AGP; return json(d);
   }
   if (route === "api/tads_start") {
     if (u.tads_today >= c.TADSCAP) return json({ error: "وصلت الحد اليومي / Daily limit reached" });
