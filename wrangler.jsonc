@@ -9,6 +9,8 @@
     "MIN_WITHDRAW_USD": "0.02",
     "MIN_MAD_USD": "1",
     "TADS_POINTS": "2",
+    "ADSGRAM_POINTS": "2",
+    "ADSGRAM_DAILY_CAP": "10",
     "TADS_DAILY_CAP": "10",
     "TADS_COOLDOWN_SEC": "30",
     "MAD_PER_USD": "10",
