@@ -7,6 +7,8 @@
     "POINTS_PER_AD": "10",
     "POINTS_PER_USD": "20000",
     "MIN_WITHDRAW_USD": "0.02",
+    "MIN_MAD_USD": "1",
+    "MAD_PER_USD": "10",
     "DAILY_AD_CAP": "40",
     "AD_COOLDOWN_SEC": "20",
     "POINT_SHARE_PCT": "25",
