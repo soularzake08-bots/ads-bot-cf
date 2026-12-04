@@ -85,7 +85,7 @@ async function api(p,body){const r=await fetch('/api/'+p,{method:body?'POST':'GE
 function render(d){S=d;
  for(const i of ['usd','pts'])$(i).classList.remove('sk');
  $('usd').textContent=d.usd.toFixed(3)+' USDT';$('usd2').textContent=d.usd.toFixed(3)+' USDT';
- $('pts').textContent=d.points.toLocaleString('en')+' pts';
+ $('pts').textContent=d.points.toLocaleString('en',{maximumFractionDigits:2})+' pts';
  $('ads').textContent=d.ads_today+' / '+d.cap;$('tot').textContent=d.total_ads;
  $('bar').style.width=Math.min(100,d.ads_today/d.cap*100)+'%';
  $('rate').innerHTML='<div>النقاط حسب قيمة كل إعلان · '+d.ppu.toLocaleString('en')+' نقطة = 1 USDT</div><div dir="ltr" style="text-align:start">Points depend on the ad value · '+d.ppu.toLocaleString('en')+' pts = 1 USDT</div>';
@@ -101,7 +101,7 @@ async function watch(){const b=$('w');b.disabled=true;
   const t=await api('start',{});if(t.error){toast(t.error,'err');b.disabled=false;return}
   try{await (__AD_SHOW_JS__)}catch(e){toast('لا يوجد إعلان الآن، عاود من بعد · No ad available now','err');b.disabled=false;return}
   let d;for(let i=0;i<8;i++){d=await api('reward',{t:t.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
-  if(d.error||d.pending){toast('قيد التأكيد، سيظهر الرصيد قريبا · Pending confirmation','err');await load()}else{toast('+'+d.added+' نقطة · points','ok');await load()}
+  if(d.error||d.pending){toast('قيد التأكيد، سيظهر الرصيد قريبا · Pending confirmation','err');await load()}else{toast('+'+(+d.added).toFixed(2)+' نقطة · points','ok');await load()}
  }catch(e){toast('خطأ · Error','err')}
  const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
 async function withdraw(){const id=$('addr').value.trim();
