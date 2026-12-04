@@ -42,6 +42,7 @@ async function init(env) {
   await sql(env, `alter table users add column if not exists created timestamptz default now()`);
   await sql(env, "alter table users add column if not exists tads_today int default 0");
   await sql(env, "alter table users add column if not exists tads_last double precision default 0");
+  await sql(env, "alter table users add column if not exists lang text");
   await sql(env, "alter table users add column if not exists ag_today int default 0");
   await sql(env, "alter table users add column if not exists ag_last double precision default 0");
   await sql(env, `create table if not exists ag_tokens(uid bigint primary key, token text, ts double precision)`);
@@ -100,7 +101,7 @@ async function apiRoute(env, route, init, body) {
     const refs = Number((await sql(env, "select count(*) n from users where ref_by=$1", [uid]))[0].n);
     const hist = (await sql(env, "select usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 8", [uid])).map((h) => ({ usd: Number(h.usd), network: h.network, status: h.status, ts: String(h.ts) }));
     return json({ ...view(c, u), uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
-      refs, ref_percent: c.REF, min_mad: c.MINMAD, tads_pts: c.TADSP, tads_cap: c.TADSCAP, tads_today: u.tads_today, ag_today: u.ag_today, ag_cap: c.AGCAP, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
+      refs, ref_percent: c.REF, min_mad: c.MINMAD, tads_pts: c.TADSP, tads_cap: c.TADSCAP, tads_today: u.tads_today, ag_today: u.ag_today, ag_cap: c.AGCAP, lang: u.lang || null, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
   }
   if (route === "api/withdraw") {
     const method = String(body.method || "BINANCE_ID").toUpperCase();
@@ -131,6 +132,12 @@ async function apiRoute(env, route, init, body) {
     const w = (await sql(env, "insert into withdrawals(uid,usd,points,address,network) values($1,$2,$3,$4,$5) returning id", [uid, Math.round(usd * 1000) / 1000, u.points, addr, net]))[0].id;
     await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب سحب #${w}\nUser ${uid}\n${usd.toFixed(3)} USD (~${(usd * c.MADRATE).toFixed(1)} MAD)\n${label}`,
       reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w}` }]] } });
+    return json({ ok: true });
+  }
+  if (route === "api/lang") {
+    const l = String(body.l || "");
+    if (!["ar", "fr", "es", "en"].includes(l)) return json({ error: "bad" });
+    await sql(env, "update users set lang=$1 where id=$2", [l, uid]);
     return json({ ok: true });
   }
   if (route === "api/ag_start") {
