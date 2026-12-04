@@ -192,6 +192,9 @@ async function onMessage(env, m, origin) {
     for (const w of ws)
       await tg(env, "sendMessage", { chat_id: chat, text: `طلب سحب #${w.id}\nUser ${w.uid}\n${Number(w.usd).toFixed(3)} USDT\n${w.network} | ${w.address}`,
         reply_markup: { inline_keyboard: [[{ text: "✅ تخلص", callback_data: `paid:${w.id}` }, { text: "❌ رفض (رجع النقاط)", callback_data: `rej:${w.id}` }]] } });
+  } else if (cmd === "/botid" && uid === c.ADMIN) {
+    const me = (await tg(env, "getMe", {})).result;
+    await tg(env, "sendMessage", { chat_id: chat, text: `Bot id: ${me.id} (@${me.username})` });
   } else if (cmd === "/user" && uid === c.ADMIN) {
     const id = Number(parts[1]);
     if (!id) return tg(env, "sendMessage", { chat_id: chat, text: "Usage: /user <telegram id>" });
