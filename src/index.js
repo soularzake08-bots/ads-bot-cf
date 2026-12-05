@@ -228,6 +228,25 @@ async function onMessage(env, m, origin) {
       `last starts (age:pts): ` + (st.map((x) => age(x.ts) + ":" + (x.pts === null ? "none" : x.pts)).join(", ") || "none") + `\n` +
       `open tads token: ${tt.length ? age(tt[0].ts) : "none"} | open adsgram token: ${at.length ? age(at[0].ts) : "none"} | postback events total ${ev}`;
     await tg(env, "sendMessage", { chat_id: chat, text: txt });
+  } else if (cmd === "/recon" && uid === c.ADMIN) {
+    const u = (await sql(env, "select count(*) n, coalesce(sum(points),0) p, coalesce(sum(tads_today),0) t, coalesce(sum(ag_today),0) a, coalesce(sum(total_ads),0) ads from users"))[0];
+    const m = (await sql(env, "select count(*) n, coalesce(sum(pts),0) p from ad_starts where pts>0"))[0];
+    const w = await sql(env, "select status, count(*) n, coalesce(sum(points),0) p, coalesce(sum(usd),0) d from withdrawals group by status");
+    const wt = Object.fromEntries(w.map((x) => [x.status, x]));
+    const nr = w.filter((x) => x.status !== "rejected" && x.status !== "rej");
+    const wp = nr.reduce((a, x) => a + Number(x.p), 0);
+    const ever = Number(u.p) + wp; const mp = Number(m.p);
+    const resid = ever - mp;
+    const usd = (x) => (x / c.PPU).toFixed(4);
+    const monetagRev = mp / (c.PPU * c.SHARE / 100);
+    const txt = `RECON (read-only)\nusers ${u.n} | monetag valued ads ${m.n}\n` +
+      `points owed now (balances): ${Number(u.p).toFixed(1)} = ${usd(Number(u.p))} USD\n` +
+      `withdrawals: ` + (w.map((x) => `${x.status} ${x.n} (${Number(x.d).toFixed(3)} USD)`).join(", ") || "none") + `\n` +
+      `points ever credited (balances + non-rejected withdrawals): ${ever.toFixed(1)} = ${usd(ever)} USD\n` +
+      `of which Monetag direct (postback, ${c.SHARE}%): ${mp.toFixed(1)} = ${usd(mp)} USD (provider est revenue ~${monetagRev.toFixed(4)} USD)\n` +
+      `rest = TADS + AdsGram + referral bonus: ${resid.toFixed(1)} = ${usd(resid)} USD (no provider verified revenue)\n` +
+      `client ads today: tads ${u.t} x${c.TADSP}, adsgram ${u.a} x${c.AGP} = ${(Number(u.t) * c.TADSP + Number(u.a) * c.AGP)} pts`;
+    await tg(env, "sendMessage", { chat_id: chat, text: txt });
   } else if (cmd === "/botid" && uid === c.ADMIN) {
     const me = (await tg(env, "getMe", {})).result;
     await tg(env, "sendMessage", { chat_id: chat, text: `Bot id: ${me.id} (@${me.username})` });
