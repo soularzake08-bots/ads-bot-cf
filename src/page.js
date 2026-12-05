@@ -39,7 +39,7 @@ h3{margin:18px 4px 8px;font-size:15px}
 .pending{background:#f5c4511f;color:var(--gold)}.paid{background:#3ddc971f;color:var(--ok)}.rejected{background:#ff6b6b1f;color:var(--bad)}
 input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px;font-size:15px;margin-top:8px;direction:ltr;text-align:start}
 .copy{display:flex;gap:8px;align-items:center;background:#0c121c;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:12.5px;word-break:break-all;direction:ltr}
-.toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#1f2a3d;border:1px solid var(--line);padding:12px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90%;text-align:center;font-size:14px;z-index:9}
+.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:#1f2a3d;border:1px solid var(--line);padding:8px 14px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;max-width:80%;text-align:center;font-size:13px;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}.toast.ok{border-color:var(--ok)}.toast.err{border-color:var(--bad)}
 .sk{background:linear-gradient(90deg,#161e2c,#1f2a3d,#161e2c);background-size:200% 100%;animation:s 1.2s infinite;border-radius:10px;color:transparent!important}
 @keyframes s{to{background-position:-200% 0}}
@@ -163,8 +163,8 @@ async function watch(){const b=$('w');b.disabled=true;
  try{
   const tk=await api('start',{});if(tk.error){toast(eMsg(tk.error),'err');b.disabled=false;return}
   try{await (__AD_SHOW_JS__)}catch(e){toast(t('t_nf'),'err');b.disabled=false;return}
-  let d;for(let i=0;i<8;i++){d=await api('reward',{t:tk.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
-  if(d.error||d.pending){toast(t('t_pend'),'err');await load()}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}
+  let d;for(let i=0;i<16;i++){d=await api('reward',{t:tk.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
+  if(d.error||d.pending){toast(t('t_pend'),'');await load()}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}
  }catch(e){toast(t('t_err'),'err')}
  const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
 function meth(){const m=$('meth').value;$('nm').style.display=m==='BINANCE_ID'?'none':'block';$('addr').placeholder=t('p_'+m);
