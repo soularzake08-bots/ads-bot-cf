@@ -162,7 +162,7 @@ async function load(){$('err').style.display='none';
 async function watch(){const b=$('w');b.disabled=true;
  try{
   const tk=await api('start',{});if(tk.error){toast(eMsg(tk.error),'err');b.disabled=false;return}
-  try{await (__AD_SHOW_JS__)}catch(e){toast(t('t_nf'),'err');b.disabled=false;return}
+  try{const t=tk;await (__AD_SHOW_JS__)}catch(e){toast(t('t_nf'),'err');b.disabled=false;return}
   let d;for(let i=0;i<16;i++){d=await api('reward',{t:tk.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
   if(d.error||d.pending){toast(t('t_pend'),'');await load()}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}
  }catch(e){toast(t('t_err'),'err')}
