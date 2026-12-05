@@ -58,7 +58,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <button class="btn sec" id="tw" onclick="watchTads()" data-i="tads"></button>
  <button class="btn sec" id="ag" onclick="watchAg()" data-i="ag"></button>
  <p class="note" id="rate"></p>
- <button class="btn sec" onclick="share()" data-i="invite"></button>
+ <button class="btn sec" onclick="openSheet()" data-i="invite"></button>
  <button class="btn sec" onclick="support()" data-i="support"></button>
 </div>
 
@@ -90,6 +90,12 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
 </div>
 
 <div class="tabs"><button class="tab on" data-p="home"><span>🏠</span><em data-i="tab_home"></em></button><button class="tab" data-p="inv"><span>👥</span><em data-i="tab_inv"></em></button><button class="tab" data-p="wd"><span>💸</span><em data-i="tab_wd"></em></button><button class="tab" data-p="set"><span>⚙️</span><em data-i="tab_set"></em></button></div>
+<div id="sheetbg" onclick="closeSheet()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8"></div>
+<div id="sheet" style="display:none;position:fixed;left:0;right:0;bottom:0;background:#141c2b;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px 24px;z-index:8">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b data-i="invite"></b><span onclick="closeSheet()" style="cursor:pointer;font-size:20px;padding:0 6px">✕</span></div>
+ <button class="btn" onclick="share();closeSheet()" data-i="share"></button>
+ <button class="btn sec" style="margin-top:8px" onclick="copyLink();closeSheet()" data-i="copy"></button>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 const tg=Telegram.WebApp;tg.ready();tg.expand();try{tg.setHeaderColor('#0a0e16');tg.setBackgroundColor('#0a0e16')}catch(e){}
@@ -208,7 +214,9 @@ async function watchTads(){const b=$('tw');b.disabled=true;
  }catch(e){TT=null;toast(t('t_nf'),'err')}
  setTimeout(()=>b.disabled=false,5000)}
 function support(){const u='__SUPPORT_URL__?text='+encodeURIComponent(t('sup_msg',S?S.uid:''));try{tg.openLink(u)}catch(e){window.open(u,'_blank')}}
-function copyLink(){navigator.clipboard.writeText(S.ref_link).then(()=>toast(t('t_copied'),'ok')).catch(()=>toast(S.ref_link))}
+function openSheet(){$('sheetbg').style.display='block';$('sheet').style.display='block'}
+function closeSheet(){$('sheetbg').style.display='none';$('sheet').style.display='none'}
+function copyLink(){const ok=()=>toast(t('t_copied'),'ok');const fb=()=>{try{const x=document.createElement('textarea');x.value=S.ref_link;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();document.execCommand('copy');document.body.removeChild(x);ok()}catch(e){toast(S.ref_link)}};try{navigator.clipboard.writeText(S.ref_link).then(ok).catch(fb)}catch(e){fb()}}
 function share(){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(S.ref_link)+'&text='+encodeURIComponent(t('share_msg')))}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab,.pg').forEach(x=>x.classList.remove('on'));t.classList.add('on');$(t.dataset.p).classList.add('on');try{tg.HapticFeedback.selectionChanged()}catch(e){}});
 initLang();load();
