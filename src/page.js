@@ -161,9 +161,9 @@ async function load(){$('err').style.display='none';
  try{const d=await api('me');if(d.error)throw 0;render(d)}catch(e){$('err').style.display='block'}}
 async function watch(){const b=$('w');b.disabled=true;
  try{
-  const t=await api('start',{});if(t.error){toast(eMsg(t.error),'err');b.disabled=false;return}
+  const tk=await api('start',{});if(tk.error){toast(eMsg(tk.error),'err');b.disabled=false;return}
   try{await (__AD_SHOW_JS__)}catch(e){toast(t('t_nf'),'err');b.disabled=false;return}
-  let d;for(let i=0;i<8;i++){d=await api('reward',{t:t.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
+  let d;for(let i=0;i<8;i++){d=await api('reward',{t:tk.token});if(!d.pending)break;await new Promise(z=>setTimeout(z,1500))}
   if(d.error||d.pending){toast(t('t_pend'),'err');await load()}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}
  }catch(e){toast(t('t_err'),'err')}
  const h=b.innerHTML;let n=10;b.disabled=true;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.innerHTML=h;b.disabled=false}else b.textContent='⏳ '+n+'s'},1000);b.textContent='⏳ '+n+'s'}
@@ -188,21 +188,21 @@ async function watchAg(){const b=$('ag');b.disabled=true;
  try{
   if(!window.Adsgram){toast(t('t_sdk'),'err');b.disabled=false;return}
   if(!AG)AG=window.Adsgram.init({blockId:"63558",debug:false});
-  const t=await api('ag_start',{});if(t.error){toast(eMsg(t.error),'err');b.disabled=false;return}
+  const tk=await api('ag_start',{});if(tk.error){toast(eMsg(tk.error),'err');b.disabled=false;return}
   let r;try{r=await AG.show()}catch(e){const m=agMsg(e);if(AGOFF.test(m)){agHide();toast(t('t_soon'),'err');return}toast(t('t_nf'),'err');b.disabled=false;setTimeout(()=>{b.disabled=false},3000);return}
-  if(r&&r.done){const d=await api('ag_reward',{t:t.token});if(d.error){toast(t('t_notrew'),'err')}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}}
+  if(r&&r.done){const d=await api('ag_reward',{t:tk.token});if(d.error){toast(t('t_notrew'),'err')}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}}
   else{const m=agMsg(r);if(AGOFF.test(m)){agHide();toast(t('t_soon'),'err')}else toast(t('t_notdone'),'err')}}
  catch(e){toast(t('t_nf'),'err')}
  setTimeout(()=>b.disabled=false,5000)}
 let TADS=null,TT=null,TDONE=null;
 function initTads(){try{TADS=window.tads.init({widgetId:13678,type:'fullscreen',debug:false,
- onShowReward:async()=>{const t=TT;if(!t){toast(t('t_notdone'),'err');return}TT=null;let d;try{d=await api('tads_reward',{t})}catch(e){d={error:'net'}}
+ onShowReward:async()=>{const tt=TT;if(!tt){toast(t('t_notdone'),'err');return}TT=null;let d;try{d=await api('tads_reward',{t:tt})}catch(e){d={error:'net'}}
   if(d.error){toast(t('t_notrew'),'err')}else{toast('+'+(+d.added).toFixed(2)+' '+t('pts'),'ok');await load()}},
  onAdsNotFound:()=>{toast(t('t_nf'),'err');TT=null}})}catch(e){TADS=null}}
 async function watchTads(){const b=$('tw');b.disabled=true;
  try{if(!TADS)initTads();if(!TADS){toast(t('t_nf'),'err');b.disabled=false;return}
-  const t=await api('tads_start',{});if(t.error){toast(eMsg(t.error),'err');b.disabled=false;return}
-  TT=t.token;
+  const tk=await api('tads_start',{});if(tk.error){toast(eMsg(tk.error),'err');b.disabled=false;return}
+  TT=tk.token;
   // keep the token until the reward callback fires: it can arrive after showAd settles, when the user closes the ad
   try{await TADS.showAd()}catch(e){const m=(e&&e.message)||String(e);if(/no ad|too many|not found/i.test(m)){TT=null;toast(t('t_nf'),'err')}}
  }catch(e){TT=null;toast(t('t_nf'),'err')}
