@@ -55,8 +55,9 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="row"><div class="card"><div class="lbl" data-i="ads_today"></div><b id="ads">–</b><div class="bar"><i id="bar"></i></div></div>
  <div class="card"><div class="lbl" data-i="total_ads"></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()" data-i="watch"></button>
- <button class="btn sec" id="tw" onclick="watchTads()" data-i="tads"></button>
+ <div class="card" id="gem" style="margin-top:10px;display:block"><b style="font-size:16px;direction:inherit"><span style="color:#8ab4f8">✦ Gemini</span> · <span data-i="gem_t"></span></b><div class="note" id="gemp"></div><div class="bar"><i id="gembar"></i></div><div class="note" data-i="gem_note"></div><button class="btn" id="gemb" onclick="gemClaim()" data-i="gem_btn" style="display:none"></button></div>
  <button class="btn sec" id="ag" onclick="watchAg()" data-i="ag"></button>
+ <button class="btn sec" id="tw" onclick="watchTads()" data-i="tads"></button>
  <p class="note" id="rate"></p>
  <button class="btn sec" onclick="openSheet()" data-i="invite"></button>
  <button class="btn sec" onclick="support()" data-i="support"></button>
@@ -65,7 +66,6 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
 <div id="inv" class="pg">
  <div class="hero"><div class="lbl" data-i="inv_title"></div><div class="usd" id="refs" style="font-size:34px">0</div><div class="pts" id="refpct"></div></div>
  <div class="copy" id="link">…</div>
- <div class="card" id="gem" style="margin-top:12px;display:block"><b style="font-size:16px;direction:inherit" data-i="gem_t"></b><div class="note" id="gemp"></div><div class="bar"><i id="gembar"></i></div><div class="note" data-i="gem_note"></div><button class="btn" id="gemb" onclick="gemClaim()" data-i="gem_btn" style="display:none"></button></div>
  <button class="btn" onclick="share()" data-i="share"></button>
  <button class="btn sec" onclick="copyLink()" data-i="copy"></button>
 </div>
