@@ -55,6 +55,7 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <div class="row"><div class="card"><div class="lbl" data-i="ads_today"></div><b id="ads">–</b><div class="bar"><i id="bar"></i></div></div>
  <div class="card"><div class="lbl" data-i="total_ads"></div><b id="tot">–</b></div></div>
  <button class="btn" id="w" onclick="watch()" data-i="watch"></button>
+ <div class="card" id="muse" style="margin-top:10px;display:block"><b style="font-size:16px;direction:inherit"><span style="color:#c9a6ff">✦ Muse AI</span> · <span data-i="muse_t"></span></b><div class="note" id="musep"></div><div class="bar"><i id="musebar"></i></div><div class="note" data-i="muse_note"></div><input id="musewa" inputmode="tel" autocomplete="off" style="display:none" data-ph="muse_wa"><button class="btn" id="museb" onclick="museClaim()" style="display:none" data-i="muse_btn"></button></div>
  <div class="card" id="gem" style="margin-top:10px;display:block"><b style="font-size:16px;direction:inherit"><span style="color:#8ab4f8">✦ Gemini</span> · <span data-i="gem_t"></span></b><div class="note" id="gemp"></div><div class="bar"><i id="gembar"></i></div><div class="note" data-i="gem_note"></div><button class="btn" id="gemb" onclick="gemClaim()" data-i="gem_btn" style="display:none"></button></div>
  <button class="btn sec" id="ag" onclick="watchAg()" data-i="ag"></button>
  <button class="btn sec" id="tw" onclick="watchTads()" data-i="tads"></button>
@@ -110,6 +111,7 @@ n_BINANCE_ID:'أدخل Binance ID (رقم UID فقط، تلقاه فـ Binance >
 p_BINANCE_ID:'Binance ID (UID)',p_CASHPLUS:'رقم الهاتف (06xxxxxxxx)',p_CIH:'RIB (24 رقم)',p_BARID:'RIB (24 رقم)',
 t_nf:'لا يوجد إعلان الآن، عاود من بعد',t_soon:'قريبا',t_pend:'قيد التأكيد، سيظهر الرصيد قريبا',t_err:'خطأ',t_badid:'رقم Binance ID غير صحيح',t_name:'اكتب الاسم الكامل',t_ok:'هل المعلومات صحيحة؟',t_sent:'تم تسجيل الطلب',t_notrew:'لم تتم المكافأة',t_notdone:'لم تكتمل المشاهدة',t_copied:'تم النسخ',t_sdk:'تعذر تحميل الإعلان',
 e_bid:'رقم Binance ID غير صحيح (أرقام فقط)',e_name:'اكتب الاسم الكامل',e_phone:'رقم الهاتف غير صحيح',e_rib:'RIB لازم يكون 24 رقم',e_method:'طريقة غير صحيحة',e_pending:'عندك طلب قيد المعالجة',e_again:'حاول مرة أخرى',e_daily:'وصلت الحد اليومي',e_wait:'تمهل قليلا',
+muse_t:'🎁 جائزة: Muse AI 1 مليار',muse_note:'ادع 20 صديق (كل واحد يبدا البوت من الرابط ديالك) وشاهد 150 إعلان. العرض محدود ومرتبط بالتوفر، والأدمن يصيفط ليك الحساب ف واتساب يدويا.',muse_prog:'الدعوات {0}/20 · الإعلانات {1}/150',muse_btn:'📩 سجل طلبك (رقم واتساب)',muse_wa:'رقم واتساب (06xxxxxxxx)',muse_done:'تم تسجيل طلبك ✅ الحساب غادي يوصلك ف واتساب',muse_wabad:'رقم واتساب غير صحيح',
 gem_t:'🎁 جائزة: Gemini Pro لمدة 3 أشهر',gem_note:'ادع 10 أصدقاء حقيقيين (كل واحد يشاهد 3 إعلانات على الأقل) وشاهد 150 إعلان. العرض محدود ومرتبط بالتوفر، ويسلمها الأدمن يدويا.',gem_btn:'طلب الجائزة',gem_done:'تم إرسال طلبك ✅ سيتم التواصل معك',gem_prog:'الدعوات {0}/10 · الإعلانات {1}/150',
 sup_msg:'مرحبا، عندي مشكل في بوت Earn Ads (ID {0})',share_msg:'شاهد إعلانات واجمع نقاط، وبدلها بـ USDT'},
 fr:{t_nowd:'Aucun retrait pour le moment',brand_sub:'Gagnez avec les pubs',bal:'Votre solde',ads_today:'Pubs aujourd’hui',total_ads:'Total des pubs',watch:'▶️ Regarder une pub et gagner',tads:'🎁 Petite pub bonus',ag:'🎬 Petite pub vidéo bonus',invite:'📤 Inviter un ami',support:'💬 Aide (WhatsApp)',inv_title:'Invitez vos amis',share:'📤 Partager le lien',copy:'📋 Copier',avail:'Disponible au retrait',wd_title:'Retirer vos gains',nm_ph:'Nom complet',wd_btn:'Demander un retrait',hist:'Historique',tab_home:'Accueil',tab_inv:'Inviter',tab_wd:'Retrait',tab_set:'Réglages',lang_title:'Langue',retry:'Réessayer',srv:'Impossible de joindre le serveur',
@@ -119,6 +121,7 @@ n_BINANCE_ID:'Entrez votre Binance ID (numéro UID uniquement, dans Binance > Pr
 p_BINANCE_ID:'Binance ID (UID)',p_CASHPLUS:'Téléphone (06xxxxxxxx)',p_CIH:'RIB (24 chiffres)',p_BARID:'RIB (24 chiffres)',
 t_nf:'Aucune pub disponible pour le moment',t_soon:'Bientôt',t_pend:'En cours de confirmation, le solde apparaîtra bientôt',t_err:'Erreur',t_badid:'Binance ID invalide',t_name:'Entrez votre nom complet',t_ok:'Ces informations sont-elles correctes ?',t_sent:'Demande envoyée',t_notrew:'Pas de récompense',t_notdone:'Visionnage non terminé',t_copied:'Copié',t_sdk:'Impossible de charger la pub',
 e_bid:'Binance ID invalide (chiffres uniquement)',e_name:'Entrez votre nom complet',e_phone:'Numéro de téléphone invalide',e_rib:'Le RIB doit avoir 24 chiffres',e_method:'Méthode invalide',e_pending:'Vous avez déjà une demande en cours',e_again:'Réessayez',e_daily:'Limite quotidienne atteinte',e_wait:'Patientez un instant',
+muse_t:'🎁 Récompense : Muse AI 1 milliard',muse_note:'Invitez 20 amis (chacun doit démarrer le bot avec votre lien) et regardez 150 pubs. Offre limitée, selon disponibilité, l’admin envoie le compte manuellement sur WhatsApp.',muse_prog:'Invitations {0}/20 · Pubs {1}/150',muse_btn:'📩 Enregistrer ma demande (numéro WhatsApp)',muse_wa:'Numéro WhatsApp (06xxxxxxxx)',muse_done:'Demande enregistrée ✅ le compte arrive sur WhatsApp',muse_wabad:'Numéro WhatsApp invalide',
 gem_t:'🎁 Récompense : Gemini Pro 3 mois',gem_note:'Invitez 10 vrais amis (chacun doit regarder au moins 3 pubs) et regardez 150 pubs. Offre limitée, selon disponibilité, remise manuellement par l’admin.',gem_btn:'Demander la récompense',gem_done:'Demande envoyée ✅ vous serez contacté',gem_prog:'Invitations {0}/10 · Pubs {1}/150',
 sup_msg:'Bonjour, j’ai un problème avec le bot Earn Ads (ID {0})',share_msg:'Regardez des pubs, gagnez des points et échangez-les contre des USDT'},
 es:{t_nowd:'Aún no hay retiros',brand_sub:'Gana con anuncios',bal:'Tu saldo',ads_today:'Anuncios de hoy',total_ads:'Total de anuncios',watch:'▶️ Ver un anuncio y ganar',tads:'🎁 Pequeño anuncio extra',ag:'🎬 Pequeño anuncio de video extra',invite:'📤 Invitar a un amigo',support:'💬 Soporte (WhatsApp)',inv_title:'Invita a tus amigos',share:'📤 Compartir enlace',copy:'📋 Copiar',avail:'Disponible para retirar',wd_title:'Retirar ganancias',nm_ph:'Nombre completo',wd_btn:'Solicitar retiro',hist:'Historial',tab_home:'Inicio',tab_inv:'Invitar',tab_wd:'Retiro',tab_set:'Ajustes',lang_title:'Idioma',retry:'Reintentar',srv:'No se pudo conectar con el servidor',
@@ -128,6 +131,7 @@ n_BINANCE_ID:'Introduce tu Binance ID (solo el número UID, en Binance > Perfil)
 p_BINANCE_ID:'Binance ID (UID)',p_CASHPLUS:'Teléfono (06xxxxxxxx)',p_CIH:'RIB (24 dígitos)',p_BARID:'RIB (24 dígitos)',
 t_nf:'No hay anuncios disponibles ahora',t_soon:'Próximamente',t_pend:'Pendiente de confirmación, el saldo aparecerá pronto',t_err:'Error',t_badid:'Binance ID no válido',t_name:'Introduce tu nombre completo',t_ok:'¿Son correctos estos datos?',t_sent:'Solicitud enviada',t_notrew:'Sin recompensa',t_notdone:'No terminaste de verlo',t_copied:'Copiado',t_sdk:'No se pudo cargar el anuncio',
 e_bid:'Binance ID no válido (solo números)',e_name:'Introduce tu nombre completo',e_phone:'Número de teléfono no válido',e_rib:'El RIB debe tener 24 dígitos',e_method:'Método no válido',e_pending:'Ya tienes una solicitud pendiente',e_again:'Inténtalo de nuevo',e_daily:'Límite diario alcanzado',e_wait:'Espera un momento',
+muse_t:'🎁 Premio: Muse AI 1 mil millones',muse_note:'Invita a 20 amigos (cada uno debe iniciar el bot con tu enlace) y mira 150 anuncios. Oferta limitada, según disponibilidad, el admin envía la cuenta manualmente por WhatsApp.',muse_prog:'Invitaciones {0}/20 · Anuncios {1}/150',muse_btn:'📩 Registrar mi solicitud (número WhatsApp)',muse_wa:'Número WhatsApp (06xxxxxxxx)',muse_done:'Solicitud registrada ✅ la cuenta llega por WhatsApp',muse_wabad:'Número WhatsApp no válido',
 gem_t:'🎁 Premio: Gemini Pro 3 meses',gem_note:'Invita a 10 amigos reales (cada uno debe ver al menos 3 anuncios) y mira 150 anuncios. Oferta limitada, según disponibilidad, entregada manualmente por el admin.',gem_btn:'Solicitar premio',gem_done:'Solicitud enviada ✅ te contactaremos',gem_prog:'Invitaciones {0}/10 · Anuncios {1}/150',
 sup_msg:'Hola, tengo un problema con el bot Earn Ads (ID {0})',share_msg:'Mira anuncios, junta puntos y cámbialos por USDT'},
 en:{t_nowd:'No withdrawals yet',brand_sub:'Earn from ads',bal:'Your balance',ads_today:'Ads today',total_ads:'Total ads',watch:'▶️ Watch an ad and earn',tads:'🎁 Extra small ad bonus',ag:'🎬 Small video ad bonus',invite:'📤 Invite a friend',support:'💬 Support (WhatsApp)',inv_title:'Invite your friends',share:'📤 Share link',copy:'📋 Copy',avail:'Available to withdraw',wd_title:'Withdraw earnings',nm_ph:'Full name',wd_btn:'Request withdrawal',hist:'History',tab_home:'Home',tab_inv:'Invite',tab_wd:'Withdraw',tab_set:'Settings',lang_title:'Language',retry:'Retry',srv:'Could not reach the server',
@@ -137,12 +141,13 @@ n_BINANCE_ID:'Enter your Binance ID (UID number only, in Binance > Profile). Pai
 p_BINANCE_ID:'Binance ID (UID)',p_CASHPLUS:'Phone (06xxxxxxxx)',p_CIH:'RIB (24 digits)',p_BARID:'RIB (24 digits)',
 t_nf:'No ad available right now',t_soon:'Coming soon',t_pend:'Pending confirmation, the balance will show soon',t_err:'Error',t_badid:'Invalid Binance ID',t_name:'Enter your full name',t_ok:'Are these details correct?',t_sent:'Request sent',t_notrew:'Not rewarded',t_notdone:'Not completed',t_copied:'Copied',t_sdk:'Could not load the ad',
 e_bid:'Invalid Binance ID (digits only)',e_name:'Enter your full name',e_phone:'Invalid phone number',e_rib:'RIB must be 24 digits',e_method:'Invalid method',e_pending:'You already have a pending request',e_again:'Try again',e_daily:'Daily limit reached',e_wait:'Wait a bit',
+muse_t:'🎁 Reward: Muse AI 1 billion',muse_note:'Invite 20 friends (each must start the bot from your link) and watch 150 ads. Limited offer, subject to availability, the admin sends the account manually on WhatsApp.',muse_prog:'Invites {0}/20 · Ads {1}/150',muse_btn:'📩 Register my claim (WhatsApp number)',muse_wa:'WhatsApp number (06xxxxxxxx)',muse_done:'Claim registered ✅ the account arrives on WhatsApp',muse_wabad:'Invalid WhatsApp number',
 gem_t:'🎁 Reward: Gemini Pro for 3 months',gem_note:'Invite 10 real friends (each must watch at least 3 ads) and watch 150 ads. Limited offer, subject to availability, delivered manually by the admin.',gem_btn:'Claim reward',gem_done:'Request sent ✅ we will contact you',gem_prog:'Invites {0}/10 · Ads {1}/150',
 sup_msg:'Hello, I have a problem with the Earn Ads bot (ID {0})',share_msg:'Watch ads, collect points, swap them for USDT'}};
 const LN={ar:'العربية',fr:'Français',es:'Español',en:'English'};
 let LANG='ar';
 function t(k,a){let s=(I[LANG]&&I[LANG][k])||I.en[k]||k;if(a!==undefined)s=s.replace('{0}',a);return s}
-function eMsg(e){const s=String(e||'');const m=[[/Binance ID/i,'e_bid'],[/full name/i,'e_name'],[/phone/i,'e_phone'],[/RIB/,'e_rib'],[/Invalid method/i,'e_method'],[/Pending request/i,'e_pending'],[/Try again/i,'e_again'],[/Daily limit/i,'e_daily'],[/Wait a bit/i,'e_wait']];for(const x of m)if(x[0].test(s))return t(x[1]);return s}
+function eMsg(e){const s=String(e||'');const m=[[/Binance ID/i,'e_bid'],[/full name/i,'e_name'],[/phone/i,'e_phone'],[/RIB/,'e_rib'],[/Invalid method/i,'e_method'],[/Pending request/i,'e_pending'],[/Try again/i,'e_again'],[/Daily limit/i,'e_daily'],[/Wait a bit/i,'e_wait'],[/WhatsApp/i,'muse_wabad']];for(const x of m)if(x[0].test(s))return t(x[1]);return s}
 function applyLang(l){if(!I[l])l='ar';LANG=l;try{localStorage.setItem('lang',l)}catch(e){}
  document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
  document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=t(e.dataset.i)});
@@ -163,7 +168,7 @@ function render(d){S=d;
  $('ads').textContent=d.ads_today+' / '+d.cap;$('tot').textContent=d.total_ads;
  $('bar').style.width=Math.min(100,d.ads_today/d.cap*100)+'%';
  $('chip').textContent='ID '+d.uid;$('refs').textContent=d.refs;$('link').textContent=d.ref_link;paint()}
-function paint(){const d=S;if(!d){meth();return}gemPaint();
+function paint(){const d=S;if(!d){meth();return}gemPaint();musePaint();
  $('pts').textContent=d.points.toLocaleString('en',{maximumFractionDigits:2})+' '+t('pts');
  $('rate').textContent=t('rate',d.ppu.toLocaleString('en'));
  $('refpct').textContent=t('refpct',d.ref_percent);meth();
@@ -224,6 +229,19 @@ function gemPaint(){if(!S||S.gem_inv===undefined)return;const i=Math.min(S.gem_i
  const ok=S.gem_inv>=10&&S.gem_ads>=150;const b=$('gemb');b.style.display=(ok||S.gem_claimed)?'block':'none';
  if(S.gem_claimed){b.disabled=true;b.textContent=t('gem_done')}else{b.disabled=false;b.textContent=t('gem_btn')}}
 async function gemClaim(){const b=$('gemb');b.disabled=true;try{const d=await api('gem_claim',{});if(d.error&&d.error!=='already'){toast(t('t_err'),'err');b.disabled=false}else{toast(t('gem_done'),'ok');await load()}}catch(e){toast(t('t_err'),'err');b.disabled=false}}
+function musePaint(){if(!S||S.muse_refs===undefined)return;const need=S.muse_need||20,an=S.muse_ads_need||150;
+ const i=Math.min(S.muse_refs,need),a=Math.min(S.muse_ads,an);
+ $('musep').textContent=t('muse_prog',i).replace('{1}',a);$('musebar').style.width=Math.round((i/need+a/an)/2*100)+'%';
+ const ok=S.muse_refs>=need&&S.muse_ads>=an;const b=$('museb'),w=$('musewa');
+ w.style.display=(ok&&!S.muse_claimed)?'block':'none';b.style.display=(ok||S.muse_claimed)?'block':'none';
+ if(S.muse_claimed){b.disabled=true;b.textContent=t('muse_done');w.style.display='none'}
+ else{b.disabled=false;b.textContent=t('muse_btn')}}
+async function museClaim(){const b=$('museb'),w=$('musewa');const wa=String(w.value||'').trim().replace(/[ .\-]/g,'');
+ if(!/^(?:\\+?212|0)[5-7]\\d{8}$/.test(wa)){toast(t('muse_wabad'),'err');return}
+ b.disabled=true;
+ try{const d=await api('muse_claim',{wa});if(d.error==='already'||d.error==='not_ready'){await load();toast(d.error==='already'?t('muse_done'):t('t_err'),d.error==='already'?'ok':'err')}
+ else if(d.error){toast(eMsg(d.error),'err');b.disabled=false}else{toast(t('muse_done'),'ok');w.value='';await load()}}
+ catch(e){toast(t('t_err'),'err');b.disabled=false}}
 function openSheet(){$('sheetbg').style.display='block';$('sheet').style.display='block'}
 function closeSheet(){$('sheetbg').style.display='none';$('sheet').style.display='none'}
 function copyLink(){const ok=()=>toast(t('t_copied'),'ok');const fb=()=>{try{const x=document.createElement('textarea');x.value=S.ref_link;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();document.execCommand('copy');document.body.removeChild(x);ok()}catch(e){toast(S.ref_link)}};try{navigator.clipboard.writeText(S.ref_link).then(ok).catch(fb)}catch(e){fb()}}
