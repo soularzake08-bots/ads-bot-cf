@@ -57,8 +57,6 @@ input,select{width:100%;background:#0c121c;border:1px solid var(--line);color:va
  <button class="btn" id="w" onclick="watch()" data-i="watch"></button>
  <div class="card" id="muse" style="margin-top:10px;display:block"><b style="font-size:16px;direction:inherit"><span style="color:#c9a6ff">✦ Muse AI</span> · <span data-i="muse_t"></span></b><div class="note" id="musep"></div><div class="bar"><i id="musebar"></i></div><div class="note" data-i="muse_note"></div><input id="musewa" inputmode="tel" autocomplete="off" style="display:none" data-ph="muse_wa"><button class="btn" id="museb" onclick="museClaim()" style="display:none" data-i="muse_btn"></button></div>
  <div class="card" id="gem" style="margin-top:10px;display:block"><b style="font-size:16px;direction:inherit"><span style="color:#8ab4f8">✦ Gemini</span> · <span data-i="gem_t"></span></b><div class="note" id="gemp"></div><div class="bar"><i id="gembar"></i></div><div class="note" data-i="gem_note"></div><button class="btn" id="gemb" onclick="gemClaim()" data-i="gem_btn" style="display:none"></button></div>
- <button class="btn sec" id="ag" onclick="watchAg()" data-i="ag"></button>
- <button class="btn sec" id="tw" onclick="watchTads()" data-i="tads"></button>
  <p class="note" id="rate"></p>
  <button class="btn sec" onclick="openSheet()" data-i="invite"></button>
  <button class="btn sec" onclick="support()" data-i="support"></button>
