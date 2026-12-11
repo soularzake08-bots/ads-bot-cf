@@ -14,6 +14,7 @@ const cfg = (env) => ({
   ADMIN: Number(env.ADMIN_ID), PPA: num(env, "POINTS_PER_AD", 10), PPU: num(env, "POINTS_PER_USD", 20000),
   MINW: num(env, "MIN_WITHDRAW_USD", 2), SHARE: num(env, "POINT_SHARE_PCT", 50), MINMAD: num(env, "MIN_MAD_USD", 1), TADSP: num(env, "TADS_POINTS", 2), TADSCAP: num(env, "TADS_DAILY_CAP", 10), TADSCD: num(env, "TADS_COOLDOWN_SEC", 30), AGP: num(env, "ADSGRAM_POINTS", 2), AGCAP: num(env, "ADSGRAM_DAILY_CAP", 10), MADRATE: num(env, "MAD_PER_USD", 10), CAP: num(env, "DAILY_AD_CAP", 40), CD: num(env, "AD_COOLDOWN_SEC", 45),
   REF: num(env, "REF_PERCENT", 10),
+  MUSEREFS: num(env, "MUSE_REFS", 20), MUSEADS: num(env, "MUSE_ADS", 150), MUSEMIN: num(env, "MUSE_REF_MIN_ADS", 0),
 });
 
 // ---- Neon over HTTPS (no driver needed) ----
@@ -46,6 +47,7 @@ async function init(env) {
   await sql(env, "alter table users add column if not exists ag_today int default 0");
   await sql(env, "alter table users add column if not exists ag_last double precision default 0");
   await sql(env, `create table if not exists gem_claims(uid bigint primary key, ts timestamptz default now())`);
+  await sql(env, `create table if not exists muse_claims(uid bigint primary key, wa text, refs int, ads int, done boolean default false, ts timestamptz default now())`);
   await sql(env, `create table if not exists ag_tokens(uid bigint primary key, token text, ts double precision)`);
   await sql(env, `create table if not exists tads_tokens(uid bigint primary key, token text, ts double precision)`);
   const dt = (await sql(env, "select data_type from information_schema.columns where table_name='users' and column_name='points'"))[0];
@@ -103,7 +105,9 @@ async function apiRoute(env, route, init, body) {
     const hist = (await sql(env, "select usd,network,status,ts from withdrawals where uid=$1 order by id desc limit 8", [uid])).map((h) => ({ usd: Number(h.usd), network: h.network, status: h.status, ts: String(h.ts) }));
     const gi = Number((await sql(env, "select count(*) n from users where ref_by=$1 and total_ads>=3", [uid]))[0].n);
     const gc = !!(await sql(env, "select 1 x from gem_claims where uid=$1", [uid]))[0];
-    return json({ ...view(c, u), gem_inv: gi, gem_ads: Number(u.total_ads || 0), gem_claimed: gc, uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
+    const mi = Number((await sql(env, "select count(*) n from users where ref_by=$1 and total_ads>=$2", [uid, c.MUSEMIN]))[0].n);
+    const mc = !!(await sql(env, "select 1 x from muse_claims where uid=$1", [uid]))[0];
+    return json({ ...view(c, u), gem_inv: gi, gem_ads: Number(u.total_ads || 0), gem_claimed: gc, muse_refs: mi, muse_ads: Number(u.total_ads || 0), muse_claimed: mc, muse_need: c.MUSEREFS, muse_ads_need: c.MUSEADS, uid, ads_today: u.ads_today, cap: c.CAP, total_ads: Number(u.total_ads || 0), ppa: c.PPA, ppu: c.PPU, minw: c.MINW,
       refs, ref_percent: c.REF, min_mad: c.MINMAD, tads_pts: c.TADSP, tads_cap: c.TADSCAP, tads_today: u.tads_today, ag_today: u.ag_today, ag_cap: c.AGCAP, lang: u.lang || null, ref_link: `https://t.me/${await botName(env)}?start=${uid}`, history: hist });
   }
   if (route === "api/withdraw") {
@@ -143,6 +147,19 @@ async function apiRoute(env, route, init, body) {
     const ins = (await sql(env, "insert into gem_claims(uid) values($1) on conflict do nothing returning 1 x", [uid]))[0];
     if (!ins) return json({ error: "already" });
     await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب Gemini Pro (3 أشهر)\nUser ${uid}\nدعوات حقيقية: ${gi} | إعلانات: ${u.total_ads}\nسلمو يدويا.` });
+    return json({ ok: true });
+  }
+  if (route === "api/muse_claim") {
+    const wa = String(body.wa || "").replace(/[ .\-]/g, "");
+    if (!/^(?:\+?212|0)[5-7]\d{8}$/.test(wa)) return json({ error: "رقم واتساب غير صحيح · Invalid WhatsApp number" });
+    const gi = Number((await sql(env, "select count(*) n from users where ref_by=$1 and total_ads>=$2", [uid, c.MUSEMIN]))[0].n);
+    const ads = Number(u.total_ads || 0);
+    if (gi < c.MUSEREFS || ads < c.MUSEADS) return json({ error: "not_ready" });
+    const ins = (await sql(env, "insert into muse_claims(uid,wa,refs,ads) values($1,$2,$3,$4) on conflict do nothing returning ts", [uid, wa, gi, ads]))[0];
+    if (!ins) return json({ error: "already" });
+    await tg(env, "sendMessage", { chat_id: c.ADMIN, text: `طلب Muse AI 1 مليار\nUser ${uid}\nواتساب: ${wa}\nدعوات: ${gi}/${c.MUSEREFS} | إعلانات: ${ads}/${c.MUSEADS}\n${String(ins.ts).slice(0, 16)}\nصيفط ليه الحساب يدويا ف واتساب.`,
+      reply_markup: { inline_keyboard: [[{ text: "✅ تم التسليم", callback_data: `muse:${uid}` }]] } });
+    await tg(env, "sendMessage", { chat_id: uid, text: "تسجل طلبك ✅\nالحساب غادي يوصلك ف واتساب على الرقم اللي عطيتي. العملية يدوية، تقدر تاخد شي وقت.\n\nYour claim is registered ✅ the account arrives on WhatsApp. Manual delivery, it can take a while." });
     return json({ ok: true });
   }
   if (route === "api/lang") {
@@ -258,6 +275,12 @@ async function onMessage(env, m, origin) {
       `rest = TADS + AdsGram + referral bonus: ${resid.toFixed(1)} = ${usd(resid)} USD (no provider verified revenue)\n` +
       `client ads today: tads ${u.t} x${c.TADSP}, adsgram ${u.a} x${c.AGP} = ${(Number(u.t) * c.TADSP + Number(u.a) * c.AGP)} pts`;
     await tg(env, "sendMessage", { chat_id: chat, text: txt });
+  } else if (cmd === "/muse" && uid === c.ADMIN) {
+    const rs = await sql(env, "select uid,wa,refs,ads,done,ts from muse_claims order by ts desc limit 30");
+    if (!rs.length) return tg(env, "sendMessage", { chat_id: chat, text: "لا توجد طلبات Muse · No Muse claims" });
+    for (const r of rs)
+      await tg(env, "sendMessage", { chat_id: chat, text: `Muse AI · User ${r.uid}\nواتساب: ${r.wa}\nدعوات ${r.refs} | إعلانات ${r.ads}\n${String(r.ts).slice(0, 16)} | ${r.done ? "✅ مسلم" : "⏳ معلق"}`,
+        ...(r.done ? {} : { reply_markup: { inline_keyboard: [[{ text: "✅ تم التسليم", callback_data: `muse:${r.uid}` }]] } }) });
   } else if (cmd === "/botid" && uid === c.ADMIN) {
     const me = (await tg(env, "getMe", {})).result;
     await tg(env, "sendMessage", { chat_id: chat, text: `Bot id: ${me.id} (@${me.username})` });
@@ -281,6 +304,13 @@ async function onMessage(env, m, origin) {
 async function onCallback(env, cb) {
   const c = cfg(env);
   if (cb.from.id !== c.ADMIN) return tg(env, "answerCallbackQuery", { callback_query_id: cb.id });
+  if (String(cb.data || "").startsWith("muse:")) {
+    const mu = Number(cb.data.split(":")[1]);
+    await sql(env, "update muse_claims set done=true where uid=$1", [mu]);
+    await tg(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "done" });
+    if (cb.message) await tg(env, "editMessageText", { chat_id: cb.message.chat.id, message_id: cb.message.message_id, text: cb.message.text + "\n=> ✅ مسلم" });
+    return;
+  }
   const [act, wid] = cb.data.split(":");
   const w = (await sql(env, "update withdrawals set status=$1 where id=$2 and status='pending' returning *", [act === "paid" ? "paid" : "rejected", Number(wid)]))[0];
   if (!w) return tg(env, "answerCallbackQuery", { callback_query_id: cb.id, text: "done already" });
